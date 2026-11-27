@@ -151,9 +151,12 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .dl b { font: 800 17px 'OpenSans', sans-serif; display: block; }
 .dl span span { color: var(--muted); font-size: 14px; line-height: 1.35; display: block; margin-top: 2px; }
 .stores { display: flex; gap: 10px; width: 100%; }
-.stores .st { flex: 1; min-height: 52px; border-radius: 14px; background: #000; border: 1.5px solid rgba(255, 255, 255, 0.25); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; padding: 6px 8px; }
-.stores .st small { font: 400 11px 'Lato', sans-serif; opacity: 0.8; line-height: 1.2; }
-.stores .st b { font: 800 16px 'OpenSans', sans-serif; line-height: 1.2; }
+.stores .st { flex: 1; min-width: 0; min-height: 52px; border-radius: 14px; background: #000; border: 1.5px solid rgba(255, 255, 255, 0.25); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 6px 10px; }
+.stores .st > span { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.stores .st .ic { width: 24px; height: 24px; flex: 0 0 auto; }
+.stores.small .st .ic { width: 21px; height: 21px; }
+.stores .st small { font: 400 11px 'Lato', sans-serif; opacity: 0.8; line-height: 1.2; white-space: nowrap; }
+.stores .st b { font: 800 16px 'OpenSans', sans-serif; line-height: 1.2; white-space: nowrap; }
 .stores .st.soon { opacity: 0.6; border-style: dashed; }
 .stores.small { margin-top: 4px; }
 .stores.small .st { min-height: 44px; }
