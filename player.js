@@ -51,6 +51,7 @@
       tieWins: function (n) { return '¡Gana ' + n + '!'; }, langBtn: 'English',
       fullTitle: 'Este juego está lleno', retry: 'Intentar de nuevo',
       fullText: function (h, l) { return (h ? 'Lotería de ' + h : 'Este juego') + ' tiene ' + l + ' de ' + l + ' lugares. Le avisamos al anfitrión que quieres entrar.'; },
+      getOn: 'Descárgala en', soonOn: 'Próximamente en',
       meanwhile: 'Mientras tanto…', meanwhileSub: 'Descarga Lotería Duo y juega tu propia Lotería con tu familia.',
       ownGame: 'Juega tu propia Lotería', ownGameSub: 'Cantador con voz, 54 cartas, desempate y TV. Gratis en tu teléfono.',
     },
@@ -77,6 +78,7 @@
       tieWins: function (n) { return n + ' wins!'; }, langBtn: 'Español',
       fullTitle: 'This game is full', retry: 'Try again',
       fullText: function (h, l) { return (h ? h + "'s game" : 'This game') + ' has ' + l + ' of ' + l + ' spots taken. We told the host you want to join.'; },
+      getOn: 'Download on the', soonOn: 'Coming soon to',
       meanwhile: 'Meanwhile…', meanwhileSub: 'Get Lotería Duo and play your own Lotería with your family.',
       ownGame: 'Play your own Lotería', ownGameSub: 'Voice caller, 54 cards, tie breaker and TV. Free on your phone.',
     },
@@ -138,8 +140,20 @@
     $('joiningText').textContent = t().looking;
   }
 
+  /** App Store and Google Play buttons (this phone's store first). Google Play says "coming soon" until the Android app is out. */
+  function renderStores() {
+    var ios = '<a class="st" href="' + APP_STORE + '" target="_blank" rel="noopener"><small>' + esc(t().getOn) + '</small><b>App Store</b></a>';
+    var play = ANDROID_LIVE
+      ? '<a class="st" href="' + PLAY_STORE + '" target="_blank" rel="noopener"><small>' + esc(t().getOn) + '</small><b>Google Play</b></a>'
+      : '<span class="st soon" aria-disabled="true"><small>' + esc(t().soonOn) + '</small><b>Google Play</b></span>';
+    var html = IS_ANDROID ? play + ios : ios + play;
+    var boxes = document.querySelectorAll('[data-stores]');
+    for (var i = 0; i < boxes.length; i++) if (boxes[i].innerHTML !== html) boxes[i].innerHTML = html;
+  }
+
   function render() {
     applyStrings();
+    renderStores();
     var host = t().host(S.host);
     $('joinHost').textContent = host;
     $('gameTitle').textContent = host;
@@ -409,8 +423,7 @@
   var storeUrl = IS_ANDROID ? PLAY_STORE : APP_STORE;
   var storeLinks = document.querySelectorAll('[data-store]');
   for (var si = 0; si < storeLinks.length; si++) storeLinks[si].setAttribute('href', storeUrl);
-  $('stores').innerHTML = (IS_ANDROID ? '' : '<a href="' + APP_STORE + '" target="_blank" rel="noopener">App Store</a>') +
-    (IS_IOS ? '' : '<a href="' + PLAY_STORE + '" target="_blank" rel="noopener">' + (ANDROID_LIVE ? 'Google Play' : 'loteriaduo.com') + '</a>');
+
   var langBtns = document.querySelectorAll('[data-lang]');
   for (var i = 0; i < langBtns.length; i++) langBtns[i].addEventListener('click', function () {
     S.lang = S.lang === 'en' ? 'es' : 'en'; S.langChosen = true; localStorage.setItem('ld_lang', S.lang); render();
