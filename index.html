@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F0A1F">
+  <title>Lotería Duo · Juego en vivo</title>
+  <meta name="description" content="Sigue el juego de Lotería en vivo desde tu teléfono. No necesitas la app ni cuenta.">
+  <meta property="og:title" content="Lotería Duo · Juego en vivo">
+  <meta property="og:description" content="Sigue el juego de Lotería en vivo desde tu teléfono.">
+  <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <div id="app" class="s-code">
+
+    <!-- Enter a code (no code in the link) -->
+    <section class="code">
+      <img class="logo" src="img/logo.png" alt="">
+      <h1 data-t="joinTitle"></h1>
+      <p class="muted" data-t="joinSub"></p>
+      <form id="codeForm" autocomplete="off">
+        <input id="codeInput" class="field big" inputmode="text" autocapitalize="characters" maxlength="7" placeholder="ABC-123" aria-label="Código">
+        <p class="err" id="codeErr"></p>
+        <button class="btn gold" type="submit" data-t="find"></button>
+      </form>
+      <p class="note" data-t="noApp"></p>
+      <button class="lang" type="button" data-lang></button>
+    </section>
+
+    <!-- Looking for the game / not found -->
+    <section class="joining">
+      <img class="logo" src="img/logo.png" alt="">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="muted" id="joiningText"></p>
+      <div id="notFound" class="hidden">
+        <p class="err" data-t="notFound"></p>
+        <button class="btn outline" type="button" id="tryOther" data-t="otherCode"></button>
+      </div>
+    </section>
+
+    <!-- Found: name (optional) and join -->
+    <section class="join">
+      <img class="rooster" src="img/rooster.png" alt="">
+      <h1 id="joinHost"></h1>
+      <div class="chips"><span class="live"><i></i><span id="joinCount"></span></span></div>
+      <form id="nameForm" autocomplete="off">
+        <input id="nameInput" class="field" maxlength="24" autocomplete="given-name">
+        <p class="hint" data-t="nameHint"></p>
+        <button class="btn gold" type="submit" data-t="joinBtn"></button>
+      </form>
+      <p class="note" data-t="paper"></p>
+      <button class="lang" type="button" data-lang></button>
+    </section>
+
+    <!-- Following the game -->
+    <section class="game">
+      <header class="top">
+        <button class="icon" id="leaveBtn" type="button" aria-label="Salir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div class="title" id="gameTitle"></div>
+        <button class="lang small" type="button" data-lang></button>
+        <span class="live"><i></i><span id="gameCount"></span></span>
+      </header>
+      <div class="offline hidden" id="offline"></div>
+
+      <div class="scroll">
+        <div class="waiting hidden" id="waiting">
+          <img src="img/rooster.png" alt="">
+          <p class="deck" id="waitDeck"></p>
+          <p class="muted" data-t="waitingFirst"></p>
+        </div>
+
+        <div class="cur" id="cur">
+          <div class="c"><span class="tag" data-t="latest"></span><img id="curImg" alt=""><span class="ph" id="curPh"></span></div>
+          <div class="cur-text">
+            <div class="num" id="curNum"></div>
+            <div class="nm" id="curName"></div>
+            <div class="sub" id="curSub"></div>
+            <div class="n"><b id="curCount"></b> <span id="curOf"></span> <em class="paused hidden" id="paused" data-t="paused"></em></div>
+            <div class="track"><i id="curFill"></i></div>
+          </div>
+        </div>
+
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+          <input id="search" type="search" enterkeyhint="search" autocomplete="off">
+        </label>
+        <div class="answer hidden" id="answer"></div>
+
+        <div class="seg" role="tablist">
+          <button type="button" class="on" id="tabCalled" role="tab"></button>
+          <button type="button" id="tabRest" role="tab"></button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="empty hidden" id="gridEmpty"></div>
+      </div>
+
+      <div class="bottom">
+        <button class="btn coral" type="button" id="loteriaBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4"/><path d="M12 13v4M8.5 20h7"/></svg>
+          <span id="loteriaText"></span>
+        </button>
+      </div>
+      <a class="web" href="https://loteriaduo.com" target="_blank" rel="noopener"><span data-t="webNote"></span> <b data-t="getApp"></b></a>
+
+      <!-- Overlays -->
+      <div class="sheet-wrap hidden" id="claimSheet">
+        <div class="sheet">
+          <img src="img/rooster.png" alt="" class="sheet-rooster">
+          <h2 id="claimTitle"></h2>
+          <p class="muted" data-t="showTabla"></p>
+          <button class="btn outline" type="button" id="claimOk" data-t="keepWatching"></button>
+        </div>
+      </div>
+      <div class="sheet-wrap hidden" id="leaveSheet">
+        <div class="sheet">
+          <h2 data-t="leaveT"></h2>
+          <p class="muted" data-t="leaveS"></p>
+          <div class="two">
+            <button class="btn outline" type="button" id="leaveNo" data-t="stay"></button>
+            <button class="btn coral" type="button" id="leaveYes" data-t="leave"></button>
+          </div>
+        </div>
+      </div>
+      <div class="big-overlay hidden" id="winner">
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <img src="img/rooster.png" alt="" class="hop">
+        <h1 class="lot">¡Lotería!</h1>
+        <p class="winner-names" id="winnerNames"></p>
+      </div>
+      <div class="big-overlay tie hidden" id="tie">
+        <h1 data-t="tieTitle"></h1>
+        <p class="muted" data-t="tieSub"></p>
+        <p class="tie-status" id="tieStatus"></p>
+        <div class="tie-grid" id="tieGrid"></div>
+      </div>
+    </section>
+
+    <!-- The host ended the live game -->
+    <section class="ended">
+      <img class="rooster" src="img/rooster.png" alt="">
+      <h1 id="endedTitle"></h1>
+      <p class="muted" data-t="thanks"></p>
+      <button class="btn gold" type="button" id="joinOther" data-t="otherGame"></button>
+      <a class="btn outline" href="https://loteriaduo.com" target="_blank" rel="noopener" data-t="getApp"></a>
+    </section>
+  </div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>
