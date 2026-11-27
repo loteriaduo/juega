@@ -105,7 +105,7 @@
           <span id="loteriaText"></span>
         </button>
       </div>
-      <a class="web" href="https://loteriaduo.com" target="_blank" rel="noopener"><span data-t="webNote"></span> <b data-t="getApp"></b></a>
+      <a class="web" data-store target="_blank" rel="noopener"><span data-t="webNote"></span> <b data-t="getApp"></b></a>
 
       <!-- Overlays -->
       <div class="sheet-wrap hidden" id="claimSheet">
@@ -140,13 +140,30 @@
       </div>
     </section>
 
+    <!-- The free spots are taken (the host can open more with Premium) -->
+    <section class="full">
+      <img class="rooster" src="img/rooster.png" alt="">
+      <h1 data-t="fullTitle"></h1>
+      <div class="seats" id="seats" aria-hidden="true"></div>
+      <p class="muted" id="fullText"></p>
+      <button class="btn gold" type="button" id="fullRetry" data-t="retry"></button>
+      <a class="dl" data-store target="_blank" rel="noopener">
+        <img src="img/logo.png" alt="">
+        <span><b data-t="meanwhile"></b><span data-t="meanwhileSub"></span></span>
+      </a>
+    </section>
+
     <!-- The host ended the live game -->
     <section class="ended">
       <img class="rooster" src="img/rooster.png" alt="">
       <h1 id="endedTitle"></h1>
       <p class="muted" data-t="thanks"></p>
-      <button class="btn gold" type="button" id="joinOther" data-t="otherGame"></button>
-      <a class="btn outline" href="https://loteriaduo.com" target="_blank" rel="noopener" data-t="getApp"></a>
+      <a class="dl" data-store target="_blank" rel="noopener">
+        <img src="img/logo.png" alt="">
+        <span><b data-t="ownGame"></b><span data-t="ownGameSub"></span></span>
+      </a>
+      <div class="stores" id="stores"></div>
+      <button class="btn outline" type="button" id="joinOther" data-t="otherGame"></button>
     </section>
   </div>
 

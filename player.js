@@ -17,6 +17,15 @@
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6b294ZWZqb3NwcXR2dGtyanVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MTQ0NzAsImV4cCI6MjA5ODA5MDQ3MH0.42arSwW3ZUvKnfO21LCftgbq_525zZl2trdUJICOn1Q';
   var CARD_ART = 'https://loteriaduo.github.io/cast/img/classic/';
   var ALPHABET = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
+  var APP_STORE = 'https://apps.apple.com/app/id6786828475';
+  // The Android app isn't in Google Play yet: Android phones go to the website until it is
+  // (then set ANDROID_LIVE = true).
+  var ANDROID_LIVE = false;
+  var PLAY_STORE = ANDROID_LIVE ? 'https://play.google.com/store/apps/details?id=com.loteriaduo.app' : 'https://loteriaduo.com';
+  var UA = navigator.userAgent || '';
+  var IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && 'ontouchend' in document);
+  var IS_ANDROID = /Android/.test(UA);
+  var USER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#FEB500" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 
   var T = {
     es: {
@@ -40,6 +49,10 @@
       winner: '¡Tenemos ganador!', tieTitle: 'Desempate', tieSub: 'Gana la carta más alta',
       tieNext: function (n) { return n + ', elige una carta'; }, tieEach: 'Cada jugador elige una carta', tieAll: '¡Todos eligieron!',
       tieWins: function (n) { return '¡Gana ' + n + '!'; }, langBtn: 'English',
+      fullTitle: 'Este juego está lleno', retry: 'Intentar de nuevo',
+      fullText: function (h, l) { return (h ? 'Lotería de ' + h : 'Este juego') + ' tiene ' + l + ' de ' + l + ' lugares. Le avisamos al anfitrión que quieres entrar.'; },
+      meanwhile: 'Mientras tanto…', meanwhileSub: 'Descarga Lotería Duo y juega tu propia Lotería con tu familia.',
+      ownGame: 'Juega tu propia Lotería', ownGameSub: 'Cantador con voz, 54 cartas, desempate y TV. Gratis en tu teléfono.',
     },
     en: {
       joinTitle: 'Join a game', joinSub: 'Enter the code on the TV or the one the host gave you.',
@@ -62,6 +75,10 @@
       winner: 'We have a winner!', tieTitle: 'Tie Breaker', tieSub: 'Highest card wins',
       tieNext: function (n) { return n + ', pick a card'; }, tieEach: 'Each player picks a card', tieAll: 'Everyone picked!',
       tieWins: function (n) { return n + ' wins!'; }, langBtn: 'Español',
+      fullTitle: 'This game is full', retry: 'Try again',
+      fullText: function (h, l) { return (h ? h + "'s game" : 'This game') + ' has ' + l + ' of ' + l + ' spots taken. We told the host you want to join.'; },
+      meanwhile: 'Meanwhile…', meanwhileSub: 'Get Lotería Duo and play your own Lotería with your family.',
+      ownGame: 'Play your own Lotería', ownGameSub: 'Voice caller, 54 cards, tie breaker and TV. Free on your phone.',
     },
   };
 
@@ -73,6 +90,7 @@
     host: '', deck: null, caller: '', players: 0,
     sid: null, seq: -1, status: 'ready', current: null, called: [], total: 0, winners: [], tie: null,
     tab: 'called', query: '', lastMsg: 0, claimedAt: 0,
+    seats: null,           // { admitted: [ids], limit, full, players } from the host (null until it says)
   };
   var pid = localStorage.getItem('ld_pid');
   if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('ld_pid', pid); }
@@ -128,6 +146,11 @@
     $('joinCount').textContent = t().live(S.players);
     $('gameCount').textContent = t().live(S.players);
     $('endedTitle').textContent = t().ended(S.host);
+    var lim = S.seats && S.seats.limit ? S.seats.limit : 10;
+    $('fullText').textContent = t().fullText(S.host, lim);
+    var seats = ''; for (var i = 0; i < lim && i < 20; i++) seats += '<i>' + USER_SVG + '</i>';
+    if ($('seats').getAttribute('data-n') !== String(lim)) { $('seats').innerHTML = seats; $('seats').setAttribute('data-n', String(lim)); }
+    if (S.seats && typeof S.seats.players === 'number') { $('joinCount').textContent = t().live(S.seats.players); $('gameCount').textContent = t().live(S.seats.players); }
     $('claimTitle').textContent = t().claimT(S.host);
     if (S.screen === 'game') renderGame();
   }
@@ -272,11 +295,13 @@
     channel = ch;
     ch.on('broadcast', { event: 'hello' }, function (m) { if (channel === ch) onHello(m.payload || {}); });
     ch.on('broadcast', { event: 'state' }, function (m) { if (channel === ch) onState(m.payload || {}); });
+    ch.on('broadcast', { event: 'seats' }, function (m) { if (channel === ch) onSeats(m.payload || {}); });
     ch.on('broadcast', { event: 'end' }, function () { if (channel === ch) { disconnect(); show('ended'); } });
     ch.on('presence', { event: 'sync' }, function () {
       if (channel !== ch) return;
       var st = ch.presenceState() || {};
       S.players = Object.keys(st).filter(function (k) { return k !== 'host'; }).length;
+      if (S.seats && typeof S.seats.players === 'number') S.players = S.seats.players;
       render();
     });
     ch.subscribe(function (status) {
@@ -307,7 +332,22 @@
     // "El Gallo (Spanish)" → "El Gallo", like the app shows it.
     S.caller = m.caller && m.caller.name ? String(m.caller.name).replace(/\s*\((Spanish|English|Bilingual|Español|Inglés|Bilingüe)\)\s*$/i, '') : '';
     if (m.lang && !S.langChosen) S.lang = m.lang === 'en' ? 'en' : 'es';
-    if (S.screen === 'joining') show(S.joined ? 'game' : 'join'); else render();
+    if (S.screen === 'joining') { if (S.joined) placeJoined(); else show('join'); } else render();
+  }
+
+  /** Spots: free hosts let the first players in; the rest see "game is full" until a spot opens. */
+  function onSeats(m) {
+    S.seats = { admitted: m.admitted || [], limit: m.limit || null, full: !!m.full, players: m.players };
+    if (typeof m.players === 'number') S.players = m.players;
+    placeJoined();
+  }
+  function seated() { return !S.seats || S.seats.limit === null || S.seats.admitted.indexOf(pid) >= 0; }
+  /** After joining: the game when there's a spot for this phone, else the "full" screen. */
+  function placeJoined() {
+    if (!S.joined) { render(); return; }
+    var want = seated() ? 'game' : 'full';
+    if (S.screen === 'game' || S.screen === 'full' || S.screen === 'joining') { if (S.screen !== want) show(want); else render(); }
+    else render();
   }
 
   function onState(m) {
@@ -344,6 +384,7 @@
     localStorage.setItem('ld_name', $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 24));
     S.joined = true;
     track();
+    // The host answers with who has a spot; until then show the game (the full screen replaces it if needed).
     show('game');
   });
   $('tabCalled').addEventListener('click', function () { S.tab = 'called'; render(); });
@@ -363,6 +404,13 @@
   $('leaveNo').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); });
   $('leaveYes').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); disconnect(); S.joined = false; show('code'); });
   $('joinOther').addEventListener('click', function () { show('code'); });
+  $('fullRetry').addEventListener('click', function () { if (channel) { track(); channel.send({ type: 'broadcast', event: 'sync', payload: {} }); } });
+  // Download links go to this phone's store (both buttons on a computer).
+  var storeUrl = IS_ANDROID ? PLAY_STORE : APP_STORE;
+  var storeLinks = document.querySelectorAll('[data-store]');
+  for (var si = 0; si < storeLinks.length; si++) storeLinks[si].setAttribute('href', storeUrl);
+  $('stores').innerHTML = (IS_ANDROID ? '' : '<a href="' + APP_STORE + '" target="_blank" rel="noopener">App Store</a>') +
+    (IS_IOS ? '' : '<a href="' + PLAY_STORE + '" target="_blank" rel="noopener">' + (ANDROID_LIVE ? 'Google Play' : 'loteriaduo.com') + '</a>');
   var langBtns = document.querySelectorAll('[data-lang]');
   for (var i = 0; i < langBtns.length; i++) langBtns[i].addEventListener('click', function () {
     S.lang = S.lang === 'en' ? 'es' : 'en'; S.langChosen = true; localStorage.setItem('ld_lang', S.lang); render();
