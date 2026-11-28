@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=6">
+  <link rel="stylesheet" href="player.css?v=9">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -80,15 +80,12 @@
           <div class="me" id="meAv"></div>
           <h2 id="meTitle"></h2>
           <p class="deck" id="waitDeck"></p>
-          <p class="muted" data-t="waitingFirst"></p>
+          <p class="muted" id="waitText"></p>
+          <p class="tvline hidden" id="tvLine"></p>
           <div class="roster"><div class="rt"><b data-t="playersT"></b><span id="rosterCount"></span></div><div class="chips" id="rosterChips"></div></div>
           <button class="btn outline" type="button" id="editMe" data-t="editMe"></button>
         </div>
 
-        <label class="listen" id="listenRow">
-          <span class="sw"><input type="checkbox" id="listen"><i></i></span>
-          <span><b data-t="listenT"></b> <span data-t="listenS"></span></span>
-        </label>
 
         <div class="cur" id="cur">
           <div class="c"><span class="tag" data-t="latest"></span><img id="curImg" alt=""><span class="ph" id="curPh"></span></div>
@@ -101,6 +98,31 @@
           </div>
         </div>
 
+        <p class="ltip hidden" id="listenTip"></p>
+        <label class="listen" id="listenRow">
+          <span class="sw"><input type="checkbox" id="listen"><i></i></span>
+          <span><b data-t="listenT"></b> <span data-t="listenS"></span></span>
+        </label>
+        <!-- Shown while "Escuchar las cartas" is on: mute, repeat, language, speed -->
+        <div class="lbar hidden" id="lbar">
+          <div class="lrow">
+            <button type="button" class="lbtn" id="lMute" aria-pressed="false">
+              <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+              <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+              <span id="lMuteText"></span>
+            </button>
+            <button type="button" class="lbtn" id="lRepeat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0113.7-5.6L20 8.5M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 01-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>
+              <span data-t="lRepeat"></span>
+            </button>
+          </div>
+          <p class="lcaller hidden" id="lCaller"></p>
+          <div class="lrow" id="lOpts">
+            <div class="lseg" role="radiogroup" id="lLang" data-label="lLangL"></div>
+            <div class="lseg" role="radiogroup" id="lRate" data-label="lRateL"></div>
+          </div>
+          <p class="lhint" data-t="lHint"></p>
+        </div>
         <label class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
           <input id="search" type="search" enterkeyhint="search" autocomplete="off">
@@ -201,6 +223,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=6"></script>
+  <script src="player.js?v=9"></script>
 </body>
 </html>

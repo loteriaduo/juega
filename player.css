@@ -236,3 +236,36 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .tie-grid .tt.sent .f { opacity: 0.6; }
 .tie-grid .who { display: flex; align-items: center; justify-content: center; gap: 5px; }
 @keyframes pulse { 50% { transform: scale(1.03); } }
+.tvline { color: var(--teal); font-weight: 700; font-size: 14px; }
+.waiting #waitText { max-width: 320px; line-height: 1.45; }
+.ltip { color: var(--gold); font-size: 13px; font-weight: 700; margin: 2px 2px 6px; }
+#loteriaBtn.wait { font-size: 14px; white-space: nowrap; }
+#loteriaBtn.wait svg { width: 18px; height: 18px; }
+
+/* ---------- "Hear the cards" bar: wraps on small phones, one line on wide screens ---------- */
+.lbar { margin: -4px 0 10px; background: var(--surface); border-radius: 14px; padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+.lrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.lbtn { flex: 1 1 120px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 21px; background: var(--surface2); color: var(--cream); font: 800 14px 'OpenSans', sans-serif; padding: 0 12px; white-space: nowrap; }
+.lbtn svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.lbtn .off { display: none; }
+.lbtn.muted { background: rgba(242, 104, 92, 0.16); color: #FFB3AB; }
+.lbtn.muted .on { display: none; }
+.lbtn.muted .off { display: inline; }
+.lbtn:disabled { opacity: 0.45; }
+.lseg { flex: 1 1 180px; display: flex; background: var(--surface2); border-radius: 21px; padding: 3px; min-height: 42px; }
+.lseg button { flex: 1 1 0; min-width: 0; border-radius: 18px; font: 700 13px 'Lato', sans-serif; color: var(--muted); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lseg button.on { background: var(--teal); color: var(--teal-ink); }
+.lhint { color: var(--muted); font-size: 12px; text-align: center; line-height: 1.35; }
+@media (max-width: 340px) {
+  .lbtn { font-size: 13px; padding: 0 8px; }
+  .lseg button { font-size: 12px; padding: 0 4px; }
+}
+@media (min-width: 520px) {
+  .lbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .lrow { flex: 1 1 auto; }
+  .lhint { flex-basis: 100%; }
+}
+#lLang { flex: 1 1 170px; }
+#lRate { flex: 1 1 120px; }
+.lcaller { color: var(--teal); font-weight: 700; font-size: 13px; text-align: center; }
+@media (min-width: 520px) { .lcaller { flex-basis: 100%; } }

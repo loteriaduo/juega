@@ -38,11 +38,18 @@
       live: function (n) { return n === 1 ? '1 en vivo' : n + ' en vivo'; },
       livePlayers: function (n) { return n === 1 ? '1 jugador en vivo' : n + ' jugadores en vivo'; },
       namePh: 'Tu nombre', nameHint: 'Así te verán en la TV y los demás jugadores.', joinBtn: 'Unirme al juego',
-      paper: 'Tu tabla y tus frijolitos siguen siendo de papel.', waitingFirst: 'Mira la TV. El juego empieza pronto.',
+      paper: 'Tu tabla y tus frijolitos siguen siendo de papel.', waitingFirst: 'Esperando la primera carta…',
       nameLabel: '¿Cómo te llamas?', pickLabel: 'Elige tu personaje', needName: 'Escribe tu nombre para unirte.', needCh: 'Elige un personaje para unirte.',
       nameTaken: function (n) { return 'Ya hay alguien llamado ' + n + ' en el juego. Agrega tu inicial, por ejemplo "' + n + ' G."'; },
       tapOther: 'Toca otro para cambiarlo', pickOne: 'Elige uno', nChars: function (n) { return n + ' personajes'; },
-      meIn: function (n) { return '¡Ya estás dentro, ' + n + '!'; }, playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
+      meIn: function (n) { return '¡Ya estás dentro, ' + n + '!'; },
+      waitStart: function (h) { return 'El juego empieza cuando ' + (h || 'el anfitrión') + ' toque Jugar. Aquí en tu teléfono vas a ver cada carta.'; },
+      tvLine: function (h) { return h ? 'También se ve en la TV de ' + h + '.' : 'También se ve en la TV.'; },
+      listenTip: '¿Juegas desde lejos sin llamada? Activa Escuchar las cartas.',
+      lMute: 'Silenciar', lUnmute: 'Activar sonido', lRepeat: 'Repetir', lEs: 'Español', lEn: 'English', lBoth: 'Ambos',
+      lNormal: 'Normal', lSlow: 'Lento', lHint: 'Para el volumen, usa los botones de tu teléfono.', lLangL: 'Idioma', lRateL: 'Velocidad',
+      lCaller: function (n) { return n ? 'Escuchas a ' + n + ', el cantor de este juego.' : 'Escuchas al cantor de este juego.'; },
+      loteriaWait: '¡Lotería! · cuando salga la primera carta', playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
       listenT: 'Escuchar las cartas', listenS: '· Tu teléfono lee cada carta. Para jugar desde lejos.',
       sentT: '¡Lotería enviada!', claimText: function (h) { return 'Avisamos a ' + (h || 'el anfitrión') + '. Ten tu tabla lista para que la revise.'; },
       fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Me equivoqué', and: 'y',
@@ -86,11 +93,18 @@
       live: function (n) { return n + ' live'; },
       livePlayers: function (n) { return n === 1 ? '1 live player' : n + ' live players'; },
       namePh: 'Your name', nameHint: 'This is how the TV and the other players will see you.', joinBtn: 'Join the game',
-      paper: 'Your tabla and beans stay on paper.', waitingFirst: 'Watch the TV. The game starts soon.',
+      paper: 'Your tabla and beans stay on paper.', waitingFirst: 'Waiting for the first card…',
       nameLabel: "What's your name?", pickLabel: 'Pick your character', needName: 'Type your name to join.', needCh: 'Pick a character to join.',
       nameTaken: function (n) { return 'Someone in the game is already called ' + n + '. Add your initial, like "' + n + ' G."'; },
       tapOther: 'Tap another to change it', pickOne: 'Pick one', nChars: function (n) { return n + ' characters'; },
-      meIn: function (n) { return "You're in, " + n + '!'; }, playersT: 'Players', editMe: 'Change name or character', you: 'You',
+      meIn: function (n) { return "You're in, " + n + '!'; },
+      waitStart: function (h) { return 'The game starts when ' + (h || 'the host') + " taps Play. You'll see every card right here on your phone."; },
+      tvLine: function (h) { return h ? "You can also watch it on " + h + "'s TV." : 'You can also watch it on the TV.'; },
+      listenTip: 'Playing from far away without a call? Turn on Hear the cards.',
+      lMute: 'Mute', lUnmute: 'Unmute', lRepeat: 'Repeat', lEs: 'Español', lEn: 'English', lBoth: 'Both',
+      lNormal: 'Normal', lSlow: 'Slow', lHint: "For volume, use your phone's volume buttons.", lLangL: 'Language', lRateL: 'Speed',
+      lCaller: function (n) { return n ? "You're hearing " + n + ", this game's caller." : "You're hearing this game's caller."; },
+      loteriaWait: '¡Lotería! · once the first card is called', playersT: 'Players', editMe: 'Change name or character', you: 'You',
       listenT: 'Hear the cards', listenS: '· Your phone reads each card aloud. For playing from far away.',
       sentT: '¡Lotería! sent', claimText: function (h) { return 'We told ' + (h || 'the host') + '. Have your tabla ready to check.'; },
       fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'My mistake', and: 'and',
@@ -141,6 +155,8 @@
     myName: (localStorage.getItem('ld_name') || '').slice(0, 20),
     myCh: localStorage.getItem('ld_ch') || '',
     pickTab: 0, listen: localStorage.getItem('ld_listen') === '1',
+    // "Hear the cards": muted for now, which names to read, and how fast (kept for next time).
+    lMuted: false, lLang: localStorage.getItem('ld_llang') || 'auto', lRate: localStorage.getItem('ld_lrate') === 'slow' ? 'slow' : 'normal',
     kickedMsg: '', myClaimAt: 0,
   };
   var CH = window.LD_CHARS || { chars: {}, cats: [], order: [], tile: '#2F2468' };
@@ -242,14 +258,14 @@
     renderLive();
   }
 
-  var shownCard = null;
+  var shownCard = null, sawLobby = false;
   function renderGame() {
     var card = cardById(S.current);
     var total = S.total || (S.deck ? S.deck.cards.length : 0);
     var n = S.called.length;
     $('waiting').classList.toggle('hidden', !!card);
     $('cur').classList.toggle('hidden', !card);
-    if (!card) renderLobby();
+    if (!card) { renderLobby(); if (S.joined) sawLobby = true; }
     $('waitDeck').textContent = S.deck ? S.deck.name + (S.caller ? ' · ' + S.caller : '') : '';
     if (card) {
       var box = document.querySelector('.cur .c');
@@ -264,7 +280,8 @@
       if (shownCard !== S.current) {
         box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip');
         if (shownCard !== null && navigator.vibrate) navigator.vibrate(40);
-        if (shownCard !== null) speakCard(card);
+        // Read cards that arrive while watching (not the one already showing when the page opens).
+        if (shownCard !== null || sawLobby) speakCard(card);
         shownCard = S.current;
       }
     }
@@ -328,7 +345,12 @@
     var cooling = Date.now() - S.claimedAt < 20000;
     // Nothing to win before the first card.
     $('loteriaBtn').disabled = cooling || !card;
-    $('loteriaText').textContent = cooling ? t().told : t().loteria;
+    $('loteriaText').textContent = cooling ? t().told : !card ? t().loteriaWait : t().loteria;
+    $('loteriaBtn').classList.toggle('wait', !card);
+    // Before the first card: a tip for players far away (on a call they hear the caller already).
+    $('listenTip').textContent = t().listenTip;
+    $('listenTip').classList.toggle('hidden', !!card || S.listen);
+    renderListenBar();
 
     $('offline').classList.toggle('hidden', !(S.joined && S.lastMsg && Date.now() - S.lastMsg > 40000));
     $('offline').textContent = t().reconnecting(S.host);
@@ -404,6 +426,8 @@
   // ---------------------------------------------------------------- sounds (made in the browser: no files)
   var actx = null;
   function audio() {
+    // iPhone: play like a media app (the silent switch doesn't mute the caller), as the app does.
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
     try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
     return actx;
   }
@@ -456,6 +480,10 @@
   function renderLobby() {
     $('meAv').innerHTML = avHtml(S.myCh, S.myName, 112, 'ring');
     $('meTitle').textContent = S.myName ? t().meIn(S.myName) : '';
+    // Works anywhere: the TV is mentioned only while the host's game is on one.
+    $('waitText').textContent = t().waitStart(S.host);
+    $('tvLine').textContent = t().tvLine(S.host);
+    $('tvLine').classList.toggle('hidden', !S.tv);
     var r = roster(), h = '';
     // This phone first, then everyone else in the order they joined.
     var mine = r.filter(function (p) { return p.id === pid; }), others = r.filter(function (p) { return p.id !== pid; });
@@ -526,28 +554,134 @@
   $('voteSplit').addEventListener('click', function () { sendVote('split'); });
 
   // ---------------------------------------------------------------- "Hear the cards" (the phone's own voice)
-  function speakCard(card) {
-    if (!S.listen || !card || !('speechSynthesis' in window)) return;
+  /** Which names to read: the page's language by default, or the player's pick. */
+  function listenLangs() {
+    var l = S.lLang === 'auto' ? (S.lang === 'en' ? 'en' : 'es') : S.lLang;
+    return l === 'both' ? ['es', 'en'] : [l];
+  }
+  var voiceFor = {};
+  function pickVoice(lang) {
+    if (voiceFor[lang] !== undefined) return voiceFor[lang];
+    var vs = ('speechSynthesis' in window && window.speechSynthesis.getVoices()) || [];
+    var want = lang === 'es' ? ['es-MX', 'es-US', 'es'] : ['en-US', 'en'];
+    var v = null;
+    for (var i = 0; i < want.length && !v; i++) for (var j = 0; j < vs.length && !v; j++) if (String(vs[j].lang).replace('_', '-').indexOf(want[i]) === 0) v = vs[j];
+    if (vs.length) voiceFor[lang] = v;
+    return v;
+  }
+  if ('speechSynthesis' in window && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', function () { voiceFor = {}; });
+  // ---- The host's own caller (built-in voices): recordings arrive card by card from the host's phone.
+  var clips = {}, clipSid = null, pendingClip = null, pendingTimer = null, playing = null;
+  function b64ToBuf(b64) { var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  function onClip(m) {
+    if (!m.data || m.card == null) return;
+    if (m.sid !== clipSid) { clips = {}; clipSid = m.sid; }
+    var ctx = audio(); if (!ctx) return;
     try {
-      window.speechSynthesis.cancel();
-      var es = S.lang !== 'en';
-      var u = new SpeechSynthesisUtterance(es ? (card.es || card.en) : (card.en || card.es));
-      u.lang = es ? 'es-MX' : 'en-US'; u.rate = 0.95;
-      window.speechSynthesis.speak(u);
+      ctx.decodeAudioData(b64ToBuf(m.data), function (buf) {
+        clips[m.card] = buf;
+        if (pendingClip === m.card) { clearTimeout(pendingTimer); pendingClip = null; playBuf(buf); }
+      }, function () {});
     } catch (e) {}
   }
+  function stopCaller() { if (playing) { try { playing.stop(); } catch (e) {} playing = null; } }
+  function playBuf(buf) {
+    var ctx = audio(); if (!ctx) return;
+    stopCaller();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    var src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0); playing = src;
+    src.onended = function () { if (playing === src) playing = null; };
+  }
+  /** Plays the host's caller for this card; asks the host again if it hasn't arrived, and falls back to the phone's voice. */
+  function playCaller(card) {
+    if (clips[card.id]) { playBuf(clips[card.id]); return; }
+    clearTimeout(pendingTimer);
+    pendingClip = card.id;
+    var asked = false;
+    pendingTimer = setTimeout(function step() {
+      if (pendingClip !== card.id) return;
+      if (!asked && channel) { asked = true; channel.send({ type: 'broadcast', event: 'clipreq', payload: { card: card.id } }); pendingTimer = setTimeout(step, 1600); return; }
+      pendingClip = null; ttsCard(card); // didn't arrive in time: nobody misses the card
+    }, 700);
+  }
+
+  /** Reads a card: the host's caller when it's a built-in voice, else the phone's own voice. A newer card replaces an older one. */
+  function speakCard(card, force) {
+    if (!card) return;
+    if (!force && (!S.listen || S.lMuted || document.hidden)) return;
+    // Quiet while the game is decided (¡Lotería! check, vote, tie breaker, winner).
+    if (!force && (S.status === 'tie' || S.status === 'winner' || (S.live && ((S.live.claims || []).length || S.live.vote)))) return;
+    if (S.realVoice) { playCaller(card); return; }
+    ttsCard(card);
+  }
+  function ttsCard(card) {
+    if (!card || !('speechSynthesis' in window)) return;
+    stopCaller();
+    try {
+      window.speechSynthesis.cancel();
+      listenLangs().forEach(function (l) {
+        var text = l === 'en' ? (card.en || card.es) : (card.es || card.en);
+        if (!text) return;
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = l === 'en' ? 'en-US' : 'es-MX';
+        var v = pickVoice(l); if (v) u.voice = v;
+        u.rate = S.lRate === 'slow' ? 0.72 : 0.95;
+        window.speechSynthesis.speak(u);
+      });
+    } catch (e) {}
+  }
+  function renderListenBar() {
+    var on = S.listen && S.screen === 'game';
+    $('lbar').classList.toggle('hidden', !on);
+    if (!on) return;
+    $('lMute').setAttribute('aria-pressed', String(S.lMuted));
+    $('lMute').classList.toggle('muted', S.lMuted);
+    $('lMuteText').textContent = S.lMuted ? t().lUnmute : t().lMute;
+    $('lRepeat').disabled = S.lMuted || !cardById(S.current);
+    var cur = S.lLang === 'auto' ? (S.lang === 'en' ? 'en' : 'es') : S.lLang;
+    var seg = function (id, opts, val) {
+      var h = '';
+      opts.forEach(function (o) { h += '<button type="button" role="radio" aria-checked="' + (o[0] === val) + '" class="' + (o[0] === val ? 'on' : '') + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>'; });
+      var el = $(id); el.setAttribute('aria-label', t()[el.getAttribute('data-label')]);
+      if (el.innerHTML !== h) el.innerHTML = h;
+    };
+    seg('lLang', [['es', t().lEs], ['en', t().lEn], ['both', t().lBoth]], cur);
+    seg('lRate', [['normal', t().lNormal], ['slow', t().lSlow]], S.lRate);
+    // The host's own caller: its recordings have one language and speed, so those choices hide.
+    $('lOpts').classList.toggle('hidden', !!S.realVoice);
+    $('lCaller').classList.toggle('hidden', !S.realVoice);
+    $('lCaller').textContent = t().lCaller(S.caller);
+  }
+  $('lMute').addEventListener('click', function () {
+    S.lMuted = !S.lMuted;
+    if (S.lMuted) { stopCaller(); clearTimeout(pendingTimer); pendingClip = null; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    renderListenBar();
+  });
+  $('lRepeat').addEventListener('click', function () { speakCard(cardById(S.current), true); });
+  $('lLang').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-v]'); if (!b) return;
+    S.lLang = b.getAttribute('data-v'); localStorage.setItem('ld_llang', S.lLang);
+    renderListenBar(); speakCard(cardById(S.current), true);
+  });
+  $('lRate').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-v]'); if (!b) return;
+    S.lRate = b.getAttribute('data-v'); localStorage.setItem('ld_lrate', S.lRate);
+    renderListenBar(); speakCard(cardById(S.current), true);
+  });
   $('listen').checked = S.listen;
   $('listen').addEventListener('change', function () {
     S.listen = this.checked; localStorage.setItem('ld_listen', S.listen ? '1' : '0');
     // Phones only allow speech after a tap: say the current card now (this tap unlocks it).
-    if (S.listen) speakCard(cardById(S.current)); else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    audio(); // this tap lets the page play sound
+    if (S.listen) { S.lMuted = false; speakCard(cardById(S.current), true); } else { stopCaller(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+    render();
   });
 
   // ---------------------------------------------------------------- room
   function connect(code) {
     disconnect();
     S.code = code; S.deck = null; S.host = ''; S.players = 0; S.sid = null; S.seq = -1; S.joined = false; S.lastMsg = 0;
-    shownCard = null;
+    shownCard = null; sawLobby = false;
     history.replaceState(null, '', '?c=' + code);
     $('notFound').classList.add('hidden');
     show('joining');
@@ -557,6 +691,7 @@
     ch.on('broadcast', { event: 'state' }, function (m) { if (channel === ch) onState(m.payload || {}); });
     ch.on('broadcast', { event: 'seats' }, function (m) { if (channel === ch) onSeats(m.payload || {}); });
     ch.on('broadcast', { event: 'end' }, function () { if (channel === ch) { disconnect(); show('ended'); } });
+    ch.on('broadcast', { event: 'clip' }, function (m) { if (channel === ch) onClip(m.payload || {}); });
     ch.on('broadcast', { event: 'kick' }, function (m) {
       if (channel !== ch || !m.payload || m.payload.id !== pid) return;
       try { ch.untrack(); } catch (e) {}
@@ -596,6 +731,8 @@
     S.lastMsg = Date.now();
     if (m.deck) S.deck = m.deck;
     S.host = m.host || '';
+    S.tv = !!m.tv;
+    S.realVoice = !!m.realVoice; // the host's built-in caller is sent card by card
     // "El Gallo (Spanish)" → "El Gallo", like the app shows it.
     S.caller = m.caller && m.caller.name ? String(m.caller.name).replace(/\s*\((Spanish|English|Bilingual|Español|Inglés|Bilingüe)\)\s*$/i, '') : '';
     if (m.lang && !S.langChosen) S.lang = m.lang === 'en' ? 'en' : 'es';
