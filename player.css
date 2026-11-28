@@ -291,3 +291,32 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .from-app .back-app { display: flex; }
 .from-app [data-stores], .from-app .web, .from-app .dl, .from-app [data-t="noApp"] { display: none !important; }
 #notFound .back-app + .btn { margin-top: 0; }
+
+/* Boards: how many tablas each player plays (type the number or use − +) */
+.bstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: var(--surface); border: 1.5px solid rgba(254, 181, 0, 0.55); border-radius: 18px; padding: 8px 10px; }
+.bstep .sb { width: 44px; height: 44px; border-radius: 22px; background: var(--surface2); color: var(--cream); font: 800 24px 'OpenSans', sans-serif; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.bstep .sb:disabled { opacity: 0.35; }
+.bstep .bnum { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: text; }
+.bstep input { width: 82px; text-align: center; font: 800 30px 'OpenSans', sans-serif; color: var(--cream); background: var(--surface2); border: 1.5px dashed rgba(249, 239, 231, 0.28); border-radius: 12px; padding: 4px 6px; outline: none; }
+.bstep input:focus { border: 2px solid var(--teal); }
+.bstep .bunit { color: var(--muted); font-size: 13px; }
+.bhint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 4px; }
+.paymine { margin-top: 8px; background: rgba(254, 181, 0, 0.1); color: var(--gold); border-radius: 12px; padding: 9px 12px; font-size: 14px; font-weight: 700; text-align: center; width: 100%; }
+.boardsbox { width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px; text-align: left; }
+.potstrip { display: flex; align-items: center; gap: 10px; background: linear-gradient(90deg, rgba(254, 181, 0, 0.16), rgba(254, 181, 0, 0.05)); border: 1px solid rgba(254, 181, 0, 0.35); border-radius: 16px; padding: 10px 14px; }
+.potstrip .pi { width: 34px; height: 34px; border-radius: 10px; background: rgba(254, 181, 0, 0.18); color: var(--gold); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.potstrip .pi svg { width: 20px; height: 20px; }
+.potstrip b { font: 800 17px 'OpenSans', sans-serif; display: block; }
+.potstrip .ps { color: var(--muted); font-size: 12px; }
+.potstrip .pa { margin-left: auto; font: 800 22px 'OpenSans', sans-serif; color: var(--gold); }
+.mineb { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 8px 10px; }
+.mineb .ml { flex: 1; font-weight: 700; font-size: 14px; }
+.mineb .bstep { width: auto; border: 0; padding: 0; background: transparent; gap: 6px; }
+.mineb .bstep .sb { width: 34px; height: 34px; font-size: 20px; }
+.mineb .bstep input { width: 52px; font-size: 20px; padding: 2px 4px; }
+.mineb .bstep .bunit { display: none; }
+.mineb.locked .bstep { display: none; }
+.lockb { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.lockb b { color: var(--cream); font: 800 18px 'OpenSans', sans-serif; margin-right: 6px; }
+.chip em { font-style: normal; color: var(--gold); font-weight: 800; margin-left: 2px; }
+#boardsSheet .bstep { margin-top: 6px; }

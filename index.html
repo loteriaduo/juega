@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=12">
+  <link rel="stylesheet" href="player.css?v=13">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -57,6 +57,14 @@
         <div class="pick" id="pick"></div>
         <div class="ctabs" id="ctabs" role="tablist"></div>
         <div class="cgrid" id="cgrid"></div>
+        <p class="flabel" data-t="boardsQ"></p>
+        <div class="bstep" id="joinBoards">
+          <button type="button" class="sb" data-d="-1" data-tl="lessB">−</button>
+          <label class="bnum"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-tl="boardsQ"><span class="bunit"></span></label>
+          <button type="button" class="sb" data-d="1" data-tl="moreB">+</button>
+        </div>
+        <p class="bhint" data-t="typeHint"></p>
+        <p class="paymine hidden" id="joinPay"></p>
         <p class="err" id="joinErr"></p>
         <button class="btn gold" type="submit" id="joinBtn" data-t="joinBtn"></button>
       </form>
@@ -97,6 +105,20 @@
             <div class="sub" id="curSub"></div>
             <div class="n"><b id="curCount"></b> <span id="curOf"></span> <em class="paused hidden" id="paused" data-t="paused"></em></div>
             <div class="track"><i id="curFill"></i></div>
+          </div>
+        </div>
+
+        <!-- Boards in play and the pot; this phone's boards (editable until the first card) -->
+        <div class="boardsbox hidden" id="boardsBox">
+          <div class="potstrip" id="potStrip"></div>
+          <div class="mineb" id="mineB">
+            <span class="ml" data-t="yourBoards"></span>
+            <div class="bstep" id="myBoards">
+          <button type="button" class="sb" data-d="-1" data-tl="lessB">−</button>
+          <label class="bnum"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-tl="boardsQ"><span class="bunit"></span></label>
+          <button type="button" class="sb" data-d="1" data-tl="moreB">+</button>
+        </div>
+            <span class="lockb hidden" id="myBoardsLocked"></span>
           </div>
         </div>
 
@@ -164,6 +186,23 @@
             <button class="btn outline" type="button" id="claimCancel" data-t="cancelClaim"></button>
             <button class="btn gold" type="button" id="claimOk" data-t="keepWatching"></button>
           </div>
+        </div>
+      </div>
+      <!-- New game: how many boards this time? -->
+      <div class="sheet-wrap hidden" id="boardsSheet">
+        <div class="sheet">
+          <div class="sheet-av" id="ngAv"></div>
+          <h2 data-t="newGame"></h2>
+          <p class="muted" data-t="newQ"></p>
+          <div class="bstep" id="ngBoards">
+          <button type="button" class="sb" data-d="-1" data-tl="lessB">−</button>
+          <label class="bnum"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-tl="boardsQ"><span class="bunit"></span></label>
+          <button type="button" class="sb" data-d="1" data-tl="moreB">+</button>
+        </div>
+          <p class="bhint" data-t="typeHint"></p>
+          <p class="muted small" id="ngLast"></p>
+          <p class="paymine hidden" id="ngPay"></p>
+          <button class="btn teal" type="button" id="ngOk" data-t="doneB"></button>
         </div>
       </div>
       <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
@@ -240,6 +279,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=16"></script>
+  <script src="player.js?v=17"></script>
 </body>
 </html>

@@ -50,6 +50,11 @@
       lNormal: 'Normal', lSlow: 'Lento', lHint: 'Para el volumen, usa los botones de tu teléfono.', lLangL: 'Idioma', lRateL: 'Velocidad',
       lCaller: function (n) { return n ? 'Escuchas a ' + n + ', el cantor de este juego.' : 'Escuchas al cantor de este juego.'; },
       loteriaWait: '¡Lotería! · cuando salga la primera carta', playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
+      boardsQ: '¿Cuántas tablas juegas?', typeHint: 'Toca el número para escribirlo', lessB: 'Menos tablas', moreB: 'Más tablas',
+      board: function (n) { return n === 1 ? 'tabla' : 'tablas'; }, payMine: function (per, mine) { return per + ' por tabla · pones ' + mine; },
+      inPlay: function (n) { return n + (n === 1 ? ' tabla en juego' : ' tablas en juego'); }, potBy: function (per) { return 'Bote · ' + per + ' por tabla'; },
+      noPot: 'Sin bote en este juego', yourBoards: 'Tus tablas', lockedB: 'Fijas durante este juego',
+      newGame: '¡Juego nuevo!', newQ: '¿Cuántas tablas en este juego?', lastTime: function (n) { return 'El juego pasado jugaste ' + n + '.'; }, doneB: 'Listo',
       listenT: 'Escuchar las cartas', listenS: '· Tu teléfono lee cada carta. Para jugar desde lejos.',
       sentT: '¡Lotería enviada!', claimText: function (h) { return 'Avisamos a ' + (h || 'el anfitrión') + '. Ten tu tabla lista para que la revise.'; },
       fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Falsa alarma', and: 'y',
@@ -109,6 +114,11 @@
       lNormal: 'Normal', lSlow: 'Slow', lHint: "For volume, use your phone's volume buttons.", lLangL: 'Language', lRateL: 'Speed',
       lCaller: function (n) { return n ? "You're hearing " + n + ", this game's caller." : "You're hearing this game's caller."; },
       loteriaWait: '¡Lotería! · once the first card is called', playersT: 'Players', editMe: 'Change name or character', you: 'You',
+      boardsQ: 'How many boards are you playing?', typeHint: 'Tap the number to type it', lessB: 'Fewer boards', moreB: 'More boards',
+      board: function (n) { return n === 1 ? 'board' : 'boards'; }, payMine: function (per, mine) { return per + ' per board · you put in ' + mine; },
+      inPlay: function (n) { return n + (n === 1 ? ' board in play' : ' boards in play'); }, potBy: function (per) { return 'Pot · ' + per + ' per board'; },
+      noPot: 'No pot this game', yourBoards: 'Your boards', lockedB: 'Locked for this game',
+      newGame: 'New game!', newQ: 'How many boards this game?', lastTime: function (n) { return 'Last game you played ' + n + '.'; }, doneB: 'Done',
       listenT: 'Hear the cards', listenS: '· Your phone reads each card aloud. For playing from far away.',
       sentT: '¡Lotería! sent', claimText: function (h) { return 'We told ' + (h || 'the host') + '. Have your tabla ready to check.'; },
       fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'False alarm', and: 'and',
@@ -151,6 +161,7 @@
   };
 
   // ---------------------------------------------------------------- state
+  var MAX_BOARDS = 50; // most boards one person can play (same as the app)
   var S = {
     lang: (localStorage.getItem('ld_lang') || (navigator.language || 'es')).slice(0, 2) === 'en' ? 'en' : 'es',
     langChosen: !!localStorage.getItem('ld_lang'),
@@ -162,6 +173,7 @@
     live: null,            // { roster, claims, vote, result } from the host (older apps send none)
     myName: (localStorage.getItem('ld_name') || '').slice(0, 20),
     myCh: localStorage.getItem('ld_ch') || '',
+    myBoards: clampB(localStorage.getItem('ld_boards') || 1), // how many tablas this phone plays
     pickTab: 0, listen: sessionStorage.getItem('ld_listen') === '1', // off each time the page opens
     // "Hear the cards": muted for now, which names to read, and how fast (kept for next time).
     lMuted: false, lLang: localStorage.getItem('ld_llang') || 'auto', lRate: localStorage.getItem('ld_lrate') === 'slow' ? 'slow' : 'normal',
@@ -224,6 +236,8 @@
     var langs = document.querySelectorAll('[data-lang]');
     for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
     $('nameInput').placeholder = t().namePh;
+    var tl = document.querySelectorAll('[data-tl]');
+    for (var q = 0; q < tl.length; q++) { var lv = t()[tl[q].getAttribute('data-tl')]; if (typeof lv === 'string') tl[q].setAttribute('aria-label', lv); }
     $('leaveYes').textContent = S.fromApp ? t().leaveToApp : t().leave;
     if (!CH.cats.length) $('pick').parentNode && ($('ctabs').style.display = 'none');
     $('search').placeholder = t().search;
@@ -268,6 +282,7 @@
     $('nameHint').textContent = S.kickedMsg || t().nameHint;
     $('nameHint').classList.toggle('warn', !!S.kickedMsg);
     if (S.screen === 'join') renderPicker();
+    renderBoards();
     if (S.screen === 'game') renderGame();
     renderLive();
   }
@@ -571,7 +586,8 @@
     var mine = r.filter(function (p) { return p.id === pid; }), others = r.filter(function (p) { return p.id !== pid; });
     if (!mine.length && S.joined) mine = [{ id: pid, name: S.myName, ch: S.myCh }];
     mine.concat(others).forEach(function (p) {
-      h += '<span class="chip' + (p.id === pid ? ' you' : '') + '">' + avHtml(p.ch, p.name, 30) + esc(p.id === pid ? t().you : (p.name || '?')) + '</span>';
+      var b = p.id === pid ? S.myBoards : p.boards;
+      h += '<span class="chip' + (p.id === pid ? ' you' : '') + '">' + avHtml(p.ch, p.name, 30) + esc(p.id === pid ? t().you : (p.name || '?')) + (b ? '<em>×' + b + '</em>' : '') + '</span>';
     });
     return { html: h, count: Math.max(r.length, mine.length) };
   }
@@ -584,6 +600,114 @@
     if ($('gameChips').innerHTML !== p.html) $('gameChips').innerHTML = p.html;
     $('gameRosterCount').textContent = String(p.count);
   }
+
+  // ---------------------------------------------------------------- boards and the pot
+  function clampB(v) { var n = Math.round(Number(v)); return isFinite(n) && n >= 1 ? Math.min(MAX_BOARDS, n) : 1; }
+  /** Boards can change until the first card of this game; then they're locked so the pot doesn't move. */
+  function boardsLocked() { return S.current != null || (S.called && S.called.length > 0); }
+  function setMyBoards(v, force) {
+    var n = clampB(v);
+    if (!force && boardsLocked()) return;
+    var changed = n !== S.myBoards;
+    S.myBoards = n;
+    try { localStorage.setItem('ld_boards', String(n)); } catch (e) {}
+    if (changed && S.joined) track();
+    render();
+  }
+  function pot() { return (S.live && S.live.pot) || null; }
+  /** "$5" × 3 → "$15" (keeps the host's money format: "$", "pts"...). */
+  function times(per, n) {
+    var m = String(per).match(/[0-9]+(?:\.[0-9]+)?/);
+    if (!m) return per;
+    var v = parseFloat(m[0]) * n;
+    return String(per).replace(m[0], v % 1 === 0 ? String(v) : v.toFixed(2));
+  }
+  /** Boards in play: what the host counts, with this phone's latest number right away. */
+  function boardsTotal() {
+    var p = pot(); if (!p) return 0;
+    var mine = roster().filter(function (x) { return x.id === pid; })[0];
+    return p.boards - (mine ? (mine.boards || 1) : 0) + (mine || S.joined ? S.myBoards : 0);
+  }
+  function readStep(id) { var i = document.querySelector('#' + id + ' input'); return i ? i.value : S.myBoards; }
+  function fillStep(id, n, disabled) {
+    var box = $(id); if (!box) return;
+    var inp = box.querySelector('input');
+    if (document.activeElement !== inp) inp.value = String(n);
+    box.querySelector('.bunit').textContent = t().board(n);
+    box.querySelector('[data-d="-1"]').disabled = disabled || n <= 1;
+    box.querySelector('[data-d="1"]').disabled = disabled || n >= MAX_BOARDS;
+    inp.disabled = !!disabled;
+  }
+  // The join stepper and the new-game stepper hold a draft; the lobby one changes right away.
+  var draft = { joinBoards: null, ngBoards: null };
+  function stepVal(id) { return id === 'myBoards' ? S.myBoards : (draft[id] != null ? draft[id] : S.myBoards); }
+  function stepSet(id, n) {
+    n = clampB(n);
+    if (id === 'myBoards') setMyBoards(n); else { draft[id] = n; renderBoards(); }
+  }
+  ['joinBoards', 'myBoards', 'ngBoards'].forEach(function (id) {
+    var box = $(id); if (!box) return;
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
+      stepSet(id, stepVal(id) + Number(b.getAttribute('data-d')));
+      if (navigator.vibrate) navigator.vibrate(10);
+    });
+    var inp = box.querySelector('input');
+    inp.addEventListener('focus', function () { this.select(); });
+    inp.addEventListener('input', function () {
+      var v = this.value.replace(/[^0-9]/g, '').slice(0, 2); this.value = v;
+      if (v && +v >= 1) stepSet(id, +v);
+    });
+    inp.addEventListener('blur', function () { this.value = String(stepVal(id)); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+  });
+  $('ngOk').addEventListener('click', function () {
+    S.askBoards = false;
+    setMyBoards(draft.ngBoards != null ? draft.ngBoards : S.myBoards, true);
+    draft.ngBoards = null;
+  });
+  function payLine(el, n) {
+    var p = pot();
+    el.classList.toggle('hidden', !(p && p.perBoard));
+    if (p && p.perBoard) el.textContent = t().payMine(p.perBoard, times(p.perBoard, n));
+  }
+  var POT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>';
+  function renderBoards() {
+    var p = pot(), locked = boardsLocked();
+    // Join form
+    var jn = stepVal('joinBoards');
+    fillStep('joinBoards', jn, false);
+    payLine($('joinPay'), jn);
+    // Lobby / game: boards in play, the pot, and this phone's boards (only when the host sends them).
+    var box = $('boardsBox');
+    var show = !!p && S.screen === 'game' && S.joined;
+    box.classList.toggle('hidden', !show);
+    if (show) {
+      var total = boardsTotal();
+      var amt = p.perBoard ? times(p.perBoard, total) : '';
+      var html = '<span class="pi">' + POT_SVG + '</span><div><b>' + esc(t().inPlay(total)) + '</b><div class="ps">' + esc(p.perBoard ? t().potBy(p.perBoard) : t().noPot) + '</div></div>' + (amt ? '<span class="pa">' + esc(amt) + '</span>' : '');
+      if ($('potStrip').innerHTML !== html) $('potStrip').innerHTML = html;
+      $('mineB').classList.toggle('locked', locked);
+      fillStep('myBoards', S.myBoards, locked);
+      $('myBoardsLocked').classList.toggle('hidden', !locked);
+      $('myBoardsLocked').innerHTML = '<b>' + S.myBoards + '</b>' + LOCK_SVG + esc(t().lockedB);
+      // Lobby: above the players list; during the game: under the current card.
+      var target = S.current != null ? $('gameRoster') : $('waiting').querySelector('.roster');
+      if (target && box.nextElementSibling !== target) target.parentNode.insertBefore(box, target);
+    }
+    // New game sheet
+    var ask = !!S.askBoards && S.joined && S.screen === 'game' && !locked && !!p;
+    $('boardsSheet').classList.toggle('hidden', !ask);
+    if (ask) {
+      if (draft.ngBoards == null) draft.ngBoards = S.myBoards;
+      $('ngAv').innerHTML = avHtml(S.myCh, S.myName, 64, 'ring');
+      fillStep('ngBoards', draft.ngBoards, false);
+      $('ngLast').textContent = t().lastTime(S.myBoards);
+      payLine($('ngPay'), draft.ngBoards);
+    }
+    if (locked && S.askBoards) S.askBoards = false; // the game started: keep last game's number
+  }
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 
   // ---------------------------------------------------------------- calls, false alarms and the vote
   var seenClaims = {}, toastKey = '';
@@ -783,6 +907,11 @@
     ch.on('broadcast', { event: 'seats' }, function (m) { if (channel === ch) onSeats(m.payload || {}); });
     ch.on('broadcast', { event: 'end' }, function () { if (channel === ch) { disconnect(); show('ended'); } });
     ch.on('broadcast', { event: 'clip' }, function (m) { if (channel === ch) onClip(m.payload || {}); });
+    // The host corrected how many boards this phone plays.
+    ch.on('broadcast', { event: 'boards' }, function (m) {
+      if (channel !== ch || !m.payload || m.payload.id !== pid) return;
+      setMyBoards(m.payload.boards, true);
+    });
     ch.on('broadcast', { event: 'kick' }, function (m) {
       if (channel !== ch || !m.payload || m.payload.id !== pid) return;
       try { ch.untrack(); } catch (e) {}
@@ -820,7 +949,7 @@
 
   function track() {
     if (!channel) return;
-    channel.track({ name: S.myName.slice(0, 20), ch: S.myCh || null }).catch(function () {});
+    channel.track({ name: S.myName.slice(0, 20), ch: S.myCh || null, boards: S.myBoards }).catch(function () {});
   }
 
   function onHello(m) {
@@ -852,7 +981,11 @@
 
   function onState(m) {
     S.lastMsg = Date.now();
-    if (m.sid !== S.sid) { S.sid = m.sid; S.seq = -1; }
+    if (m.sid !== S.sid) {
+      // A new game (not the first one this phone sees): ask how many boards this time.
+      if (S.sid && S.joined) S.askBoards = true;
+      S.sid = m.sid; S.seq = -1;
+    }
     if (typeof m.seq === 'number' && m.seq <= S.seq) return;
     if (typeof m.seq === 'number') S.seq = m.seq;
     if (m.status) S.status = m.status;
@@ -894,6 +1027,7 @@
     $('nameInput').classList.toggle('bad', !name || (!!name && nameTaken(name)));
     if (err) { if (!name || nameTaken(name)) $('nameInput').focus(); return; }
     S.myName = name; S.kickedMsg = '';
+    setMyBoards(readStep('joinBoards'), true);
     localStorage.setItem('ld_name', name); localStorage.setItem('ld_ch', S.myCh);
     S.joined = true;
     track();
