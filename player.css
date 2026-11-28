@@ -195,6 +195,13 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .chip { display: inline-flex; align-items: center; gap: 7px; background: var(--surface2); border-radius: 999px; padding: 4px 12px 4px 4px; font: 700 14px 'Lato', sans-serif; }
 .chip.you { background: rgba(254, 181, 0, 0.14); color: var(--gold); }
 .waiting #editMe { margin-top: 14px; }
+.groster { margin: 2px 0 10px; background: var(--surface); border-radius: 16px; padding: 10px 0 10px 12px; }
+.groster .rt { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.groster .rt b { font: 800 14px 'OpenSans', sans-serif; }
+.groster .rt span { color: var(--muted); font-size: 13px; font-weight: 700; background: var(--surface2); border-radius: 999px; padding: 1px 8px; }
+.gchips { display: flex; gap: 8px; overflow-x: auto; padding-right: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchips .chip { flex: 0 0 auto; white-space: nowrap; }
 .listen { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; background: var(--surface); border-radius: 14px; padding: 9px 12px; font-size: 13px; color: var(--muted); line-height: 1.35; cursor: pointer; }
 .listen b { color: var(--cream); }
 .sw { position: relative; width: 42px; height: 26px; flex: 0 0 auto; }
@@ -234,6 +241,15 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .tie-grid .tt.tap .f { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(254, 181, 0, 0.25), 0 0 18px rgba(254, 181, 0, 0.35); cursor: pointer; animation: pulse 1.4s ease-in-out infinite; }
 .tie-grid .tt.tap .who { color: var(--gold); }
 .tie-grid .tt.sent .f { opacity: 0.6; }
+.tie-win { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 4px; position: relative; z-index: 1; animation: pop .45s ease-out; }
+.tie-win h2 { font: 800 30px 'OpenSans', sans-serif; color: var(--gold); line-height: 1.15; }
+.tie-win p { font-size: 15px; }
+.tie-win .small { font-size: 13px; margin-top: 2px; }
+.tie-win .faces { margin-bottom: 4px; }
+.tie .tie-grid, .tie h1, .tie p { position: relative; z-index: 1; }
+.tie-status.reveal { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pop { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tie-win, .tie-status.reveal { animation: none; } }
 .tie-grid .who { display: flex; align-items: center; justify-content: center; gap: 5px; }
 @keyframes pulse { 50% { transform: scale(1.03); } }
 .tvline { color: var(--teal); font-weight: 700; font-size: 14px; }

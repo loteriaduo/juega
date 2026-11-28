@@ -52,7 +52,7 @@
       loteriaWait: '¡Lotería! · cuando salga la primera carta', playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
       listenT: 'Escuchar las cartas', listenS: '· Tu teléfono lee cada carta. Para jugar desde lejos.',
       sentT: '¡Lotería enviada!', claimText: function (h) { return 'Avisamos a ' + (h || 'el anfitrión') + '. Ten tu tabla lista para que la revise.'; },
-      fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Me equivoqué', and: 'y',
+      fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Falsa alarma', and: 'y',
       says: function (n) { return '¡' + n + ' dice Lotería!'; }, sayMany: function (n) { return '¡' + n + ' dicen Lotería!'; },
       checking: function (h) { return (h || 'El anfitrión') + ' está revisando su tabla'; }, checkingMany: function (h) { return (h || 'El anfitrión') + ' está revisando sus tablas'; },
       falseT: 'Falsa alarma', falseS: function (n) { return 'A ' + n + ' le faltó una carta. ¡El juego sigue!'; }, falseMine: 'No era Lotería esta vez. ¡El juego sigue!',
@@ -78,6 +78,9 @@
       reconnecting: function (h) { return 'Reconectando con ' + (h || 'el anfitrión') + '…'; },
       ended: function (h) { return h ? 'El juego de ' + h + ' terminó' : 'El juego terminó'; }, thanks: '¡Gracias por jugar!', otherGame: 'Unirme a otro juego',
       winner: '¡Tenemos ganador!', tieTitle: 'Desempate', tieSub: 'Gana la carta más alta',
+      tieWho: function (n) { return n + ' empataron · gana la carta más alta'; }, tieReveal: '¡Todos eligieron! A ver cuál es la más alta…',
+      tieYouWon: '¡Ganaste el desempate!', tieWinCard: function (name, num) { return 'Carta más alta: ' + name + ' (#' + num + ')'; },
+      tieWinNext: function (h) { return (h ? h : 'El anfitrión') + ' sigue con el juego en un momento.'; },
       tieNext: function (n) { return n + ', elige una carta'; }, tieEach: 'Cada jugador elige una carta', tieAll: '¡Todos eligieron!',
       tieWins: function (n) { return '¡Gana ' + n + '!'; }, langBtn: 'English',
       fullTitle: 'Este juego está lleno', retry: 'Intentar de nuevo',
@@ -108,7 +111,7 @@
       loteriaWait: '¡Lotería! · once the first card is called', playersT: 'Players', editMe: 'Change name or character', you: 'You',
       listenT: 'Hear the cards', listenS: '· Your phone reads each card aloud. For playing from far away.',
       sentT: '¡Lotería! sent', claimText: function (h) { return 'We told ' + (h || 'the host') + '. Have your tabla ready to check.'; },
-      fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'My mistake', and: 'and',
+      fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'False alarm', and: 'and',
       says: function (n) { return n + ' says ¡Lotería!'; }, sayMany: function (n) { return n + ' say ¡Lotería!'; },
       checking: function (h) { return (h || 'The host') + ' is checking their tabla'; }, checkingMany: function (h) { return (h || 'The host') + ' is checking their tablas'; },
       falseT: 'False alarm', falseS: function (n) { return n + ' was missing a card. The game goes on!'; }, falseMine: 'Not a Lotería this time. The game goes on!',
@@ -134,6 +137,9 @@
       reconnecting: function (h) { return 'Reconnecting to ' + (h || 'the host') + '…'; },
       ended: function (h) { return h ? h + "'s game has ended" : 'The game has ended'; }, thanks: 'Thanks for playing!', otherGame: 'Join another game',
       winner: 'We have a winner!', tieTitle: 'Tie Breaker', tieSub: 'Highest card wins',
+      tieWho: function (n) { return n + ' are tied · highest card wins'; }, tieReveal: 'Everyone picked! Finding the highest card…',
+      tieYouWon: 'You won the tie breaker!', tieWinCard: function (name, num) { return 'Highest card: ' + name + ' (#' + num + ')'; },
+      tieWinNext: function (h) { return (h ? h : 'The host') + ' will continue the game in a moment.'; },
       tieNext: function (n) { return n + ', pick a card'; }, tieEach: 'Each player picks a card', tieAll: 'Everyone picked!',
       tieWins: function (n) { return n + ' wins!'; }, langBtn: 'Español',
       fullTitle: 'This game is full', retry: 'Try again',
@@ -156,7 +162,7 @@
     live: null,            // { roster, claims, vote, result } from the host (older apps send none)
     myName: (localStorage.getItem('ld_name') || '').slice(0, 20),
     myCh: localStorage.getItem('ld_ch') || '',
-    pickTab: 0, listen: localStorage.getItem('ld_listen') === '1',
+    pickTab: 0, listen: sessionStorage.getItem('ld_listen') === '1', // off each time the page opens
     // "Hear the cards": muted for now, which names to read, and how fast (kept for next time).
     lMuted: false, lLang: localStorage.getItem('ld_llang') || 'auto', lRate: localStorage.getItem('ld_lrate') === 'slow' ? 'slow' : 'normal',
     kickedMsg: '', myClaimAt: 0,
@@ -274,6 +280,7 @@
     $('waiting').classList.toggle('hidden', !!card);
     $('cur').classList.toggle('hidden', !card);
     if (!card) { renderLobby(); if (S.joined) sawLobby = true; }
+    renderGameRoster(!!card);
     $('waitDeck').textContent = S.deck ? S.deck.name + (S.caller ? ' · ' + S.caller : '') : '';
     if (card) {
       var box = document.querySelector('.cur .c');
@@ -394,13 +401,21 @@
   function renderTie() {
     var tie = S.status === 'tie' ? S.tie : null;
     $('tie').classList.toggle('hidden', !tie);
-    if (!tie) return;
+    if (!tie) { if (tieWinKey) { tieWinKey = ''; $('tieConfetti').innerHTML = ''; } return; }
     var picks = tie.picks || [];
     var up = picks.filter(function (p) { return p.id != null; }).length;
+    // Who is in the tie (everyone watching knows what's going on, not just the tied players).
+    var tied = tie.players && tie.players.length ? tie.players : picks.map(function (p) { return { name: p.who, pid: p.pid }; });
+    var meFirst = tied.filter(function (p) { return p.pid && p.pid === pid; }).concat(tied.filter(function (p) { return !(p.pid && p.pid === pid); }));
+    var names = meFirst.map(function (p) { return p.pid && p.pid === pid ? t().you : p.name; }).filter(Boolean);
+    $('tieWho').textContent = names.length >= 2 ? t().tieWho(andList(names)) : t().tieSub;
     var st;
     if (tie.phase === 'done') { var top = picks.filter(function (p) { return p.top; })[0]; st = top && top.who ? t().tieWins(tie.winner || top.who) : t().winner; }
-    else if (tie.phase === 'reveal') st = t().tieAll;
+    else if (tie.phase === 'reveal') st = t().tieReveal;
     else st = tie.next ? t().tieNext(tie.next) : t().tieEach;
+    renderTieWin(tie, picks);
+    $('tieStatus').classList.toggle('reveal', tie.phase === 'reveal');
+    $('tieStatus').classList.toggle('hidden', tie.phase === 'done');
     // Live tie breaker: the player whose turn it is taps their own face-down card here.
     var turn = tie.phase === 'pick' ? tie.turn : null, myTurn = !!(turn && turn.pid === pid);
     var left = turn && turn.endsAt ? Math.max(0, Math.ceil((turn.endsAt - Date.now()) / 1000)) : 0;
@@ -422,6 +437,30 @@
     if ($('tieGrid').getAttribute('data-h') !== h) { $('tieGrid').innerHTML = h; $('tieGrid').setAttribute('data-h', h); }
     if (turn) setTimeout(function () { if (S.screen === 'game' && S.status === 'tie') renderGame(); }, 1000);
     void up;
+  }
+  /** The tie breaker's result, big: the winner's character, "You won!" on the winner's phone, the card, confetti. */
+  var tieWinKey = '';
+  function renderTieWin(tie, picks) {
+    var top = tie.phase === 'done' ? picks.filter(function (p) { return p.top && p.id != null; })[0] : null;
+    $('tieWin').classList.toggle('hidden', !top);
+    if (!top) { tieWinKey = ''; $('tieConfetti').innerHTML = ''; return; }
+    var mine = !!top.pid && top.pid === pid, card = cardById(top.id);
+    var key = S.sid + ':' + top.id + ':' + top.who + ':' + S.lang;
+    if (key === tieWinKey) return;
+    var firstTime = tieWinKey === '';
+    tieWinKey = key;
+    var p = top.pid ? roster().filter(function (x) { return x.id === top.pid; })[0] : null;
+    $('tieWinFace').innerHTML = avHtml(top.ch || (p && p.ch), top.who, 96, 'ring');
+    $('tieWinTitle').textContent = mine ? t().tieYouWon : t().tieWins(tie.winner || top.who);
+    $('tieWinSub').textContent = card ? t().tieWinCard(nameOf(card), numFor(card)) : '';
+    $('tieWinNext').textContent = t().tieWinNext(S.host);
+    var colors = ['#FEB500', '#14B8B8', '#EB4C1B', '#8B5CF6', '#F9EFE7', '#2E9E6B'], h = '';
+    for (var i = 0; i < 40; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + colors[i % 6] + ';animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 5) + 's"></i>';
+    $('tieConfetti').innerHTML = h;
+    if (firstTime) {
+      if (mine) { soundSent(); if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 200]); }
+      else { soundSoft(); if (navigator.vibrate) navigator.vibrate(60); }
+    }
   }
   $('tieGrid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-slot]'); if (!b || !channel) return;
@@ -449,20 +488,36 @@
       o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + n[2] + 0.05);
     });
   }
-  // The game's own "¡Buenas! Bingo!" for your claim (loaded once the page can play sound); tones until then.
-  var claimBuf = null, claimLoading = false;
-  function loadClaimSound() {
-    var ctx = audio(); if (!ctx || claimBuf || claimLoading || !window.fetch) return;
-    claimLoading = true;
-    fetch('sounds/buenas.m4a?v=1').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-      ctx.decodeAudioData(ab, function (buf) { claimBuf = buf; }, function () { claimLoading = false; });
-    }).catch(function () { claimLoading = false; });
+  // The game's own sounds, loaded once the page can play sound: "¡Buenas! Bingo!" for your claim,
+  // "Falsa alarma" when you take it back. Tones until they're ready.
+  var fx = { claim: { url: 'sounds/buenas.m4a?v=1' }, falseAlarm: { url: 'sounds/falsa_alarma.m4a?v=1' } };
+  var fxPlaying = null;
+  function loadFx() {
+    var ctx = audio(); if (!ctx || !window.fetch) return;
+    Object.keys(fx).forEach(function (k) {
+      var f = fx[k]; if (f.buf || f.loading) return;
+      f.loading = true;
+      fetch(f.url).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+        ctx.decodeAudioData(ab, function (buf) { f.buf = buf; }, function () { f.loading = false; });
+      }).catch(function () { f.loading = false; });
+    });
+  }
+  /** Plays one of the game's sounds (stopping the other one); false while it isn't loaded yet. */
+  function playFx(k) {
+    var ctx = audio(), f = fx[k];
+    if (!ctx || !f || !f.buf) { loadFx(); return false; }
+    if (fxPlaying) { try { fxPlaying.stop(); } catch (e) {} }
+    var src = ctx.createBufferSource(); src.buffer = f.buf; src.connect(ctx.destination); src.start(0);
+    fxPlaying = src; src.onended = function () { if (fxPlaying === src) fxPlaying = null; };
+    return true;
   }
   function soundSent() {
-    var ctx = audio();
-    if (ctx && claimBuf) { var src = ctx.createBufferSource(); src.buffer = claimBuf; src.connect(ctx.destination); src.start(0); return; }
+    if (playFx('claim')) return;
     tones([[784, 0, 0.18, 0.25], [988, 0.12, 0.2, 0.25], [1319, 0.24, 0.45, 0.22]]);
-    loadClaimSound();
+  }
+  function soundFalseAlarm() {
+    if (playFx('falseAlarm')) return;
+    tones([[660, 0, 0.2, 0.2], [523, 0.18, 0.35, 0.2]]);
   }
   function soundSoft() { tones([[880, 0, 0.3, 0.12], [1175, 0.1, 0.4, 0.1]]); }
   function soundTurn() { tones([[660, 0, 0.15, 0.2], [880, 0.12, 0.3, 0.2]]); }
@@ -506,15 +561,28 @@
     $('waitText').textContent = t().waitStart(S.host);
     $('tvLine').textContent = t().tvLine(S.host);
     $('tvLine').classList.toggle('hidden', !S.tv);
+    var p = rosterChips();
+    if ($('rosterChips').innerHTML !== p.html) $('rosterChips').innerHTML = p.html;
+    $('rosterCount').textContent = t().live(p.count);
+  }
+  /** Everyone who joined as chips: this phone first, then the others in the order they joined. */
+  function rosterChips() {
     var r = roster(), h = '';
-    // This phone first, then everyone else in the order they joined.
     var mine = r.filter(function (p) { return p.id === pid; }), others = r.filter(function (p) { return p.id !== pid; });
     if (!mine.length && S.joined) mine = [{ id: pid, name: S.myName, ch: S.myCh }];
     mine.concat(others).forEach(function (p) {
       h += '<span class="chip' + (p.id === pid ? ' you' : '') + '">' + avHtml(p.ch, p.name, 30) + esc(p.id === pid ? t().you : (p.name || '?')) + '</span>';
     });
-    if ($('rosterChips').innerHTML !== h) $('rosterChips').innerHTML = h;
-    $('rosterCount').textContent = t().live(Math.max(r.length, mine.length));
+    return { html: h, count: Math.max(r.length, mine.length) };
+  }
+  /** During the game: the same players in one row that scrolls sideways (only when the host sends them). */
+  function renderGameRoster(show) {
+    var has = show && roster().length > 0;
+    $('gameRoster').classList.toggle('hidden', !has);
+    if (!has) return;
+    var p = rosterChips();
+    if ($('gameChips').innerHTML !== p.html) $('gameChips').innerHTML = p.html;
+    $('gameRosterCount').textContent = String(p.count);
   }
 
   // ---------------------------------------------------------------- calls, false alarms and the vote
@@ -692,7 +760,7 @@
   });
   $('listen').checked = S.listen;
   $('listen').addEventListener('change', function () {
-    S.listen = this.checked; localStorage.setItem('ld_listen', S.listen ? '1' : '0');
+    S.listen = this.checked; sessionStorage.setItem('ld_listen', S.listen ? '1' : '0');
     // Phones only allow speech after a tap: say the current card now (this tap unlocks it).
     audio(); // this tap lets the page play sound
     if (S.listen) { S.lMuted = false; speakCard(cardById(S.current), true); } else { stopCaller(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
@@ -819,7 +887,7 @@
   $('nameForm').addEventListener('submit', function (e) {
     e.preventDefault();
     audio(); // a tap: lets this page play its sounds later
-    loadClaimSound();
+    loadFx();
     var name = $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 20);
     var err = !name ? t().needName : !S.myCh ? t().needCh : nameTaken(name) ? t().nameTaken(name) : '';
     $('joinErr').textContent = err;
@@ -850,6 +918,7 @@
   $('claimCancel').addEventListener('click', function () {
     if (channel) channel.send({ type: 'broadcast', event: 'unclaim', payload: { id: pid } });
     S.myClaimAt = 0;
+    soundFalseAlarm();
     $('claimSheet').classList.add('hidden');
   });
   $('leaveBtn').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
@@ -885,6 +954,13 @@
     if (channel) channel.send({ type: 'broadcast', event: 'sync', payload: {} });
   });
   setInterval(function () { if (S.screen === 'game') render(); }, 10000);
+  // During a tie breaker the host repeats the round every 2 s. Heard nothing for 5 s (phone was
+  // asleep, the connection blinked)? Ask for everything again so this screen never stays stuck.
+  setInterval(function () {
+    if (channel && S.screen === 'game' && S.status === 'tie' && S.lastMsg && Date.now() - S.lastMsg > 5000) {
+      channel.send({ type: 'broadcast', event: 'sync', payload: {} });
+    }
+  }, 3000);
 
   // ---------------------------------------------------------------- start
   $('nameInput').value = S.myName;

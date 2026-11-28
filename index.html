@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=10">
+  <link rel="stylesheet" href="player.css?v=12">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -98,6 +98,12 @@
             <div class="n"><b id="curCount"></b> <span id="curOf"></span> <em class="paused hidden" id="paused" data-t="paused"></em></div>
             <div class="track"><i id="curFill"></i></div>
           </div>
+        </div>
+
+        <!-- Who's playing (during the game): one row that scrolls sideways -->
+        <div class="groster hidden" id="gameRoster">
+          <div class="rt"><b data-t="playersT"></b><span id="gameRosterCount"></span></div>
+          <div class="gchips" id="gameChips"></div>
         </div>
 
         <p class="ltip hidden" id="listenTip"></p>
@@ -187,9 +193,17 @@
         <p class="winner-names" id="winnerNames"></p>
       </div>
       <div class="big-overlay tie hidden" id="tie">
+        <div class="confetti" id="tieConfetti" aria-hidden="true"></div>
         <h1 data-t="tieTitle"></h1>
-        <p class="muted" data-t="tieSub"></p>
-        <p class="tie-status" id="tieStatus"></p>
+        <p class="muted" id="tieWho"></p>
+        <!-- The result: the winner's character, who won and with which card -->
+        <div class="tie-win hidden" id="tieWin" role="status">
+          <div class="faces" id="tieWinFace"></div>
+          <h2 id="tieWinTitle"></h2>
+          <p id="tieWinSub"></p>
+          <p class="muted small" id="tieWinNext"></p>
+        </div>
+        <p class="tie-status" id="tieStatus" role="status"></p>
         <div class="tie-turn hidden" id="tieTurn"></div>
         <div class="tie-grid" id="tieGrid"></div>
       </div>
@@ -226,6 +240,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=13"></script>
+  <script src="player.js?v=16"></script>
 </body>
 </html>
