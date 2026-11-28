@@ -3,11 +3,13 @@
  *
  * The host's app opens a Supabase Realtime room "live:<CODE>" (src/services/LiveService.ts) and
  * sends the same game snapshot the TV gets. This page joins the room, shows the game like the
- * app's History page, and sends "¡Lotería!" to the host. No account; the name is optional and
- * only the host sees it. Players keep their paper tablas.
+ * app's History page, and sends "¡Lotería!" to the host. No account. Each player types a name and
+ * picks a character (characters.js); everyone in the game sees who joined. Paper tablas stay.
  *
- * Messages: host → hello (deck, caller, host) · state (game) · end
- *           player → sync (send me everything) · claim ({ id, name })
+ * Messages: host → hello (deck, caller, host) · state (game + live: players, calls, vote, false
+ *                  alarms) · seats · kick · end
+ *           player → sync · claim ({ id, name, ch }) · unclaim · vote ({ id, choice }) · tiepick ({ id, slot })
+ *           presence: { name, ch }
  */
 (function () {
   'use strict';
@@ -34,8 +36,29 @@
       looking: 'Buscando el juego…', notFound: 'No encontramos ese juego. Revisa el código o pídele uno nuevo al anfitrión.',
       otherCode: 'Escribir otro código', host: function (h) { return h ? 'Lotería de ' + h : 'Lotería Duo'; },
       live: function (n) { return n === 1 ? '1 en vivo' : n + ' en vivo'; },
-      namePh: 'Tu nombre (opcional)', nameHint: 'Solo el anfitrión lo ve.', joinBtn: 'Unirme al juego',
-      paper: 'Tu tabla y tus frijolitos siguen siendo de papel.', waitingFirst: 'Esperando la primera carta…',
+      livePlayers: function (n) { return n === 1 ? '1 jugador en vivo' : n + ' jugadores en vivo'; },
+      namePh: 'Tu nombre', nameHint: 'Así te verán en la TV y los demás jugadores.', joinBtn: 'Unirme al juego',
+      paper: 'Tu tabla y tus frijolitos siguen siendo de papel.', waitingFirst: 'Mira la TV. El juego empieza pronto.',
+      nameLabel: '¿Cómo te llamas?', pickLabel: 'Elige tu personaje', needName: 'Escribe tu nombre para unirte.', needCh: 'Elige un personaje para unirte.',
+      nameTaken: function (n) { return 'Ya hay alguien llamado ' + n + ' en el juego. Agrega tu inicial, por ejemplo "' + n + ' G."'; },
+      tapOther: 'Toca otro para cambiarlo', pickOne: 'Elige uno', nChars: function (n) { return n + ' personajes'; },
+      meIn: function (n) { return '¡Ya estás dentro, ' + n + '!'; }, playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
+      listenT: 'Escuchar las cartas', listenS: '· Tu teléfono lee cada carta. Para jugar desde lejos.',
+      sentT: '¡Lotería enviada!', claimText: function (h) { return 'Avisamos a ' + (h || 'el anfitrión') + '. Ten tu tabla lista para que la revise.'; },
+      fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Me equivoqué', and: 'y',
+      says: function (n) { return '¡' + n + ' dice Lotería!'; }, sayMany: function (n) { return '¡' + n + ' dicen Lotería!'; },
+      checking: function (h) { return (h || 'El anfitrión') + ' está revisando su tabla'; }, checkingMany: function (h) { return (h || 'El anfitrión') + ' está revisando sus tablas'; },
+      falseT: 'Falsa alarma', falseS: function (n) { return 'A ' + n + ' le faltó una carta. ¡El juego sigue!'; }, falseMine: 'No era Lotería esta vez. ¡El juego sigue!',
+      voteTitle: function (n) { return '¡Tienes Lotería, ' + n + '!'; }, voteSub: function (o) { return o + ' también. ¿Qué prefieres?'; },
+      voteTieT: 'Desempate', voteTieS: function (p) { return p ? 'Gana la carta más alta y se lleva ' + p.total : 'Gana la carta más alta'; },
+      voteSplitT: 'Dividir el pozo', voteSplitS: function (p) { return p ? p.each + ' para cada uno' : 'Todos ganan'; },
+      voteTap: 'Toca una opción para votar', voted: function (c, w) { return 'Votaste por ' + (c === 'split' ? 'dividir' : 'desempate') + (w ? '. Esperando a ' + w + '…' : '.'); },
+      allVoted: function (h) { return 'Todos votaron. ' + (h || 'El anfitrión') + ' decide.'; },
+      voting: function (n) { return n + ' votan: ¿desempate o dividir el pozo?'; },
+      yourTurn: function (n) { return '¡Tu turno, ' + n + '! Elige una carta.'; }, turnOf: function (n) { return n + ' está eligiendo desde su teléfono'; },
+      tapFlip: 'Toca para voltear', secs: function (n) { return n + ' s'; },
+      kicked: function (h) { return (h || 'El anfitrión') + ' te quitó del juego. Puedes volver a entrar con otro nombre.'; },
+      youWon: '¡Ganaste!',
       latest: 'Última', of: function (n) { return 'de ' + n; }, paused: 'En pausa',
       search: '¿Ya salió? Busca una carta', yes: function (n) { return 'Sí salió · fue la ' + n + 'ª'; }, notYet: 'Todavía no sale',
       noMatch: 'No hay una carta con ese nombre.', calledTab: function (n) { return 'Cantadas (' + n + ')'; }, restTab: function (n) { return 'Faltan (' + n + ')'; },
@@ -61,8 +84,29 @@
       looking: 'Looking for the game…', notFound: "We couldn't find that game. Check the code or ask the host for a new one.",
       otherCode: 'Enter another code', host: function (h) { return h ? h + "'s Lotería" : 'Lotería Duo'; },
       live: function (n) { return n + ' live'; },
-      namePh: 'Your name (optional)', nameHint: 'Only the host sees it.', joinBtn: 'Join the game',
-      paper: 'Your tabla and beans stay on paper.', waitingFirst: 'Waiting for the first card…',
+      livePlayers: function (n) { return n === 1 ? '1 live player' : n + ' live players'; },
+      namePh: 'Your name', nameHint: 'This is how the TV and the other players will see you.', joinBtn: 'Join the game',
+      paper: 'Your tabla and beans stay on paper.', waitingFirst: 'Watch the TV. The game starts soon.',
+      nameLabel: "What's your name?", pickLabel: 'Pick your character', needName: 'Type your name to join.', needCh: 'Pick a character to join.',
+      nameTaken: function (n) { return 'Someone in the game is already called ' + n + '. Add your initial, like "' + n + ' G."'; },
+      tapOther: 'Tap another to change it', pickOne: 'Pick one', nChars: function (n) { return n + ' characters'; },
+      meIn: function (n) { return "You're in, " + n + '!'; }, playersT: 'Players', editMe: 'Change name or character', you: 'You',
+      listenT: 'Hear the cards', listenS: '· Your phone reads each card aloud. For playing from far away.',
+      sentT: '¡Lotería! sent', claimText: function (h) { return 'We told ' + (h || 'the host') + '. Have your tabla ready to check.'; },
+      fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'My mistake', and: 'and',
+      says: function (n) { return n + ' says ¡Lotería!'; }, sayMany: function (n) { return n + ' say ¡Lotería!'; },
+      checking: function (h) { return (h || 'The host') + ' is checking their tabla'; }, checkingMany: function (h) { return (h || 'The host') + ' is checking their tablas'; },
+      falseT: 'False alarm', falseS: function (n) { return n + ' was missing a card. The game goes on!'; }, falseMine: 'Not a Lotería this time. The game goes on!',
+      voteTitle: function (n) { return 'You have Lotería, ' + n + '!'; }, voteSub: function (o) { return o + ' too. What would you like?'; },
+      voteTieT: 'Tie Breaker', voteTieS: function (p) { return p ? 'Highest card takes it all: ' + p.total : 'Highest card wins'; },
+      voteSplitT: 'Split the pot', voteSplitS: function (p) { return p ? p.each + ' each' : 'Everyone wins'; },
+      voteTap: 'Tap an option to vote', voted: function (c, w) { return 'You voted to ' + (c === 'split' ? 'split' : 'play a tie breaker') + (w ? '. Waiting for ' + w + '…' : '.'); },
+      allVoted: function (h) { return 'Everyone voted. ' + (h || 'The host') + ' decides.'; },
+      voting: function (n) { return n + ' are voting: tie breaker or split the pot?'; },
+      yourTurn: function (n) { return 'Your turn, ' + n + '! Pick a card.'; }, turnOf: function (n) { return n + ' is picking on their phone'; },
+      tapFlip: 'Tap to flip', secs: function (n) { return n + 's'; },
+      kicked: function (h) { return (h || 'The host') + ' removed you from the game. You can join again with another name.'; },
+      youWon: 'You won!',
       latest: 'Latest', of: function (n) { return 'of ' + n; }, paused: 'Paused',
       search: 'Was it called? Search a card', yes: function (n) { return 'Called · it was card ' + n + ' to come out'; }, notYet: 'Not called yet',
       noMatch: 'No card with that name.', calledTab: function (n) { return 'Called (' + n + ')'; }, restTab: function (n) { return 'Not called yet (' + n + ')'; },
@@ -93,7 +137,24 @@
     sid: null, seq: -1, status: 'ready', current: null, called: [], total: 0, winners: [], tie: null,
     tab: 'called', query: '', lastMsg: 0, claimedAt: 0,
     seats: null,           // { admitted: [ids], limit, full, players } from the host (null until it says)
+    live: null,            // { roster, claims, vote, result } from the host (older apps send none)
+    myName: (localStorage.getItem('ld_name') || '').slice(0, 20),
+    myCh: localStorage.getItem('ld_ch') || '',
+    pickTab: 0, listen: localStorage.getItem('ld_listen') === '1',
+    kickedMsg: '', myClaimAt: 0,
   };
+  var CH = window.LD_CHARS || { chars: {}, cats: [], order: [], tile: '#2F2468' };
+  if (S.myCh && !CH.chars[S.myCh]) S.myCh = '';
+  /** A character on its round tile (first letter of the name when there is no character). */
+  function avHtml(ch, name, size, cls) {
+    var c = ch && CH.chars[ch];
+    return '<span class="av' + (cls ? ' ' + cls : '') + '" style="width:' + size + 'px;height:' + size + 'px">' +
+      (c ? c.svg : '<b style="font-size:' + Math.round(size * 0.42) + 'px">' + esc((String(name || '?').trim()[0] || '?').toUpperCase()) + '</b>') + '</span>';
+  }
+  function chName(ch) { var c = CH.chars[ch]; return c ? (S.lang === 'en' ? c.en : c.es) : ''; }
+  function andList(names) { return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' ' + t().and + ' ' + names[names.length - 1]; }
+  function roster() { return (S.live && S.live.roster) || []; }
+  function playerName(id) { var r = roster(); for (var i = 0; i < r.length; i++) if (r[i].id === id) return r[i].name; return ''; }
   var pid = localStorage.getItem('ld_pid');
   if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('ld_pid', pid); }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -136,6 +197,7 @@
     var langs = document.querySelectorAll('[data-lang]');
     for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
     $('nameInput').placeholder = t().namePh;
+    if (!CH.cats.length) $('pick').parentNode && ($('ctabs').style.display = 'none');
     $('search').placeholder = t().search;
     $('joiningText').textContent = t().looking;
   }
@@ -163,16 +225,21 @@
     var host = t().host(S.host);
     $('joinHost').textContent = host;
     $('gameTitle').textContent = host;
-    $('joinCount').textContent = t().live(S.players);
+    $('joinCount').textContent = t().livePlayers(S.players);
     $('gameCount').textContent = t().live(S.players);
     $('endedTitle').textContent = t().ended(S.host);
     var lim = S.seats && S.seats.limit ? S.seats.limit : 10;
     $('fullText').textContent = t().fullText(S.host, lim);
     var seats = ''; for (var i = 0; i < lim && i < 20; i++) seats += '<i>' + USER_SVG + '</i>';
     if ($('seats').getAttribute('data-n') !== String(lim)) { $('seats').innerHTML = seats; $('seats').setAttribute('data-n', String(lim)); }
-    if (S.seats && typeof S.seats.players === 'number') { $('joinCount').textContent = t().live(S.seats.players); $('gameCount').textContent = t().live(S.seats.players); }
-    $('claimTitle').textContent = t().claimT(S.host);
+    if (S.seats && typeof S.seats.players === 'number') { $('joinCount').textContent = t().livePlayers(S.seats.players); $('gameCount').textContent = t().live(S.seats.players); }
+    $('claimText').textContent = t().claimText(S.host);
+    $('claimAv').innerHTML = avHtml(S.myCh, S.myName, 96, 'ring');
+    $('nameHint').textContent = S.kickedMsg || t().nameHint;
+    $('nameHint').classList.toggle('warn', !!S.kickedMsg);
+    if (S.screen === 'join') renderPicker();
     if (S.screen === 'game') renderGame();
+    renderLive();
   }
 
   var shownCard = null;
@@ -182,6 +249,7 @@
     var n = S.called.length;
     $('waiting').classList.toggle('hidden', !!card);
     $('cur').classList.toggle('hidden', !card);
+    if (!card) renderLobby();
     $('waitDeck').textContent = S.deck ? S.deck.name + (S.caller ? ' · ' + S.caller : '') : '';
     if (card) {
       var box = document.querySelector('.cur .c');
@@ -196,6 +264,7 @@
       if (shownCard !== S.current) {
         box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip');
         if (shownCard !== null && navigator.vibrate) navigator.vibrate(40);
+        if (shownCard !== null) speakCard(card);
         shownCard = S.current;
       }
     }
@@ -255,9 +324,10 @@
     empty.classList.toggle('hidden', !!html);
     empty.textContent = S.tab === 'called' ? t().noneCalled : t().allCalled;
 
-    // ¡Lotería! (one call per 15 s)
-    var cooling = Date.now() - S.claimedAt < 15000;
-    $('loteriaBtn').disabled = cooling;
+    // ¡Lotería! (one call per 20 s, like the host's app)
+    var cooling = Date.now() - S.claimedAt < 20000;
+    // Nothing to win before the first card.
+    $('loteriaBtn').disabled = cooling || !card;
     $('loteriaText').textContent = cooling ? t().told : t().loteria;
 
     $('offline').classList.toggle('hidden', !(S.joined && S.lastMsg && Date.now() - S.lastMsg > 40000));
@@ -274,6 +344,16 @@
     if (!on) { $('confetti').innerHTML = ''; return; }
     var named = (S.winners || []).filter(function (w) { return w && !/^(winner|ganador|manual winner)$/i.test(String(w).trim()); });
     $('winnerNames').textContent = named.length ? named.join(' · ') : t().winner;
+    // Winners who are players here show with their characters.
+    var faces = '', iWon = false;
+    named.forEach(function (n) {
+      var p = roster().filter(function (x) { return norm(x.name) === norm(n); })[0];
+      if (p) { faces += avHtml(p.ch, p.name, named.length > 2 ? 84 : 120, 'ring'); if (p.id === pid) iWon = true; }
+    });
+    $('winnerFaces').innerHTML = faces;
+    $('winnerFaces').classList.toggle('hidden', !faces);
+    $('winnerRooster').classList.toggle('hidden', !!faces);
+    if (iWon) $('winnerNames').textContent = t().youWon + ' ' + named.join(' · ');
     if (!$('confetti').innerHTML) {
       var colors = ['#FEB500', '#14B8B8', '#EB4C1B', '#8B5CF6', '#F9EFE7', '#2E9E6B'], h = '';
       for (var i = 0; i < 50; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + colors[i % 6] + ';animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 5) + 's"></i>';
@@ -291,17 +371,177 @@
     if (tie.phase === 'done') { var top = picks.filter(function (p) { return p.top; })[0]; st = top && top.who ? t().tieWins(tie.winner || top.who) : t().winner; }
     else if (tie.phase === 'reveal') st = t().tieAll;
     else st = tie.next ? t().tieNext(tie.next) : t().tieEach;
+    // Live tie breaker: the player whose turn it is taps their own face-down card here.
+    var turn = tie.phase === 'pick' ? tie.turn : null, myTurn = !!(turn && turn.pid === pid);
+    var left = turn && turn.endsAt ? Math.max(0, Math.ceil((turn.endsAt - Date.now()) / 1000)) : 0;
+    if (myTurn && !S.turnSeen) { S.turnSeen = true; soundTurn(); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+    if (!myTurn) S.turnSeen = false;
+    if (turn) st = myTurn ? t().yourTurn(turn.name || S.myName) : t().turnOf(turn.name);
     $('tieStatus').textContent = st;
+    var tt = $('tieTurn');
+    tt.classList.toggle('hidden', !turn);
+    if (turn) tt.innerHTML = avHtml(turn.ch, turn.name, 40, myTurn ? 'ring' : '') + '<span class="bar"><i style="width:' + Math.min(100, left / 20 * 100) + '%"></i></span><b>' + esc(t().secs(left)) + '</b>';
     var h = '';
-    picks.forEach(function (p) {
+    picks.forEach(function (p, i) {
       var c = p.id != null ? cardById(p.id) : null, src = c ? imgFor(c) : '';
-      h += '<div class="tt' + (p.top ? ' lead' : '') + '"><div class="f">' +
+      var tap = myTurn && p.id == null && !p.who;
+      h += '<div class="tt' + (p.top ? ' lead' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-slot="' + i + '" role="button" tabindex="0"' : '') + '><div class="f">' +
         (c ? (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="ph" style="position:static;color:#fff">' + esc(numFor(c)) + '</span>') : '<img class="back" src="img/rooster.png" alt="">') +
-        '</div><div class="who">' + esc(p.who || '') + '</div></div>';
+        '</div><div class="who">' + (p.ch ? avHtml(p.ch, p.who, 22) : '') + esc(tap ? t().tapFlip : (p.who || '')) + '</div></div>';
     });
-    $('tieGrid').innerHTML = h;
+    if ($('tieGrid').getAttribute('data-h') !== h) { $('tieGrid').innerHTML = h; $('tieGrid').setAttribute('data-h', h); }
+    if (turn) setTimeout(function () { if (S.screen === 'game' && S.status === 'tie') renderGame(); }, 1000);
     void up;
   }
+  $('tieGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-slot]'); if (!b || !channel) return;
+    channel.send({ type: 'broadcast', event: 'tiepick', payload: { id: pid, slot: +b.getAttribute('data-slot') } });
+    b.classList.remove('tap'); b.classList.add('sent');
+    if (navigator.vibrate) navigator.vibrate(40);
+  });
+
+
+  // ---------------------------------------------------------------- sounds (made in the browser: no files)
+  var actx = null;
+  function audio() {
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+    return actx;
+  }
+  /** notes: [[frequency, start s, length s, volume]] */
+  function tones(notes) {
+    var ctx = audio(); if (!ctx) return;
+    notes.forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + n[1];
+      o.type = 'triangle'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(n[3], t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[2]);
+      o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + n[2] + 0.05);
+    });
+  }
+  function soundSent() { tones([[784, 0, 0.18, 0.25], [988, 0.12, 0.2, 0.25], [1319, 0.24, 0.45, 0.22]]); }
+  function soundSoft() { tones([[880, 0, 0.3, 0.12], [1175, 0.1, 0.4, 0.1]]); }
+  function soundTurn() { tones([[660, 0, 0.15, 0.2], [880, 0.12, 0.3, 0.2]]); }
+
+  // ---------------------------------------------------------------- join: name and character
+  function renderPicker() {
+    var cats = CH.cats; if (!cats.length) { $('ctabs').innerHTML = ''; $('cgrid').innerHTML = ''; $('pick').innerHTML = ''; return; }
+    if (S.myCh) for (var c = 0; c < cats.length; c++) if (cats[c].keys.indexOf(S.myCh) >= 0 && S.pickTabAuto !== false) { S.pickTab = c; S.pickTabAuto = false; }
+    var tabs = '';
+    cats.forEach(function (cat, i) { tabs += '<button type="button" role="tab" class="' + (i === S.pickTab ? 'on' : '') + '" data-tab="' + i + '">' + esc(S.lang === 'en' ? cat.en : cat.es) + '</button>'; });
+    if ($('ctabs').innerHTML !== tabs) $('ctabs').innerHTML = tabs;
+    var grid = '';
+    cats[S.pickTab].keys.forEach(function (k) {
+      grid += '<button type="button" class="cb' + (k === S.myCh ? ' on' : '') + '" data-ch="' + k + '" aria-label="' + esc(chName(k)) + '" aria-pressed="' + (k === S.myCh) + '">' + avHtml(k, '', 48) + '</button>';
+    });
+    if ($('cgrid').innerHTML !== grid) $('cgrid').innerHTML = grid;
+    var pick = S.myCh
+      ? avHtml(S.myCh, '', 60, 'ring') + '<span><b>' + esc(chName(S.myCh)) + '</b><span>' + esc(t().tapOther) + '</span></span>'
+      : '<span class="av empty" style="width:60px;height:60px"></span><span><b class="muted">' + esc(t().pickOne) + '</b><span>' + esc(t().nChars(CH.order.length)) + '</span></span>';
+    if ($('pick').innerHTML !== pick) $('pick').innerHTML = pick;
+    var ready = !!$('nameInput').value.trim() && !!S.myCh;
+    $('joinBtn').classList.toggle('off', !ready);
+  }
+  $('ctabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; S.pickTab = +b.getAttribute('data-tab'); renderPicker(); });
+  $('cgrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ch]'); if (!b) return;
+    S.myCh = b.getAttribute('data-ch'); localStorage.setItem('ld_ch', S.myCh); $('joinErr').textContent = ''; renderPicker();
+  });
+  $('nameInput').addEventListener('input', function () { $('joinErr').textContent = ''; $('nameInput').classList.remove('bad'); renderPicker(); });
+  /** Another player already uses this name (not counting this phone). */
+  function nameTaken(name) {
+    var n = norm(name);
+    return roster().some(function (p) { return p.id !== pid && norm(p.name) === n; });
+  }
+
+  // ---------------------------------------------------------------- lobby (before the first card)
+  function renderLobby() {
+    $('meAv').innerHTML = avHtml(S.myCh, S.myName, 112, 'ring');
+    $('meTitle').textContent = S.myName ? t().meIn(S.myName) : '';
+    var r = roster(), h = '';
+    // This phone first, then everyone else in the order they joined.
+    var mine = r.filter(function (p) { return p.id === pid; }), others = r.filter(function (p) { return p.id !== pid; });
+    if (!mine.length && S.joined) mine = [{ id: pid, name: S.myName, ch: S.myCh }];
+    mine.concat(others).forEach(function (p) {
+      h += '<span class="chip' + (p.id === pid ? ' you' : '') + '">' + avHtml(p.ch, p.name, 30) + esc(p.id === pid ? t().you : (p.name || '?')) + '</span>';
+    });
+    if ($('rosterChips').innerHTML !== h) $('rosterChips').innerHTML = h;
+    $('rosterCount').textContent = t().live(Math.max(r.length, mine.length));
+  }
+
+  // ---------------------------------------------------------------- calls, false alarms and the vote
+  var seenClaims = {}, toastKey = '';
+  function renderLive() {
+    var L = S.live || {}, claims = L.claims || [], now = Date.now();
+    var mineActive = claims.some(function (c) { return c.id === pid; });
+    // My call was answered (false alarm) or withdrawn: the "sent" sheet goes away.
+    if (S.live && !mineActive && now - S.myClaimAt > 4000) $('claimSheet').classList.add('hidden');
+    // A new call from someone else: a soft chime (the "¡Buenas!" plays on the host's phone and TV).
+    claims.forEach(function (c) { if (!seenClaims[c.id + ':' + c.at]) { seenClaims[c.id + ':' + c.at] = true; if (c.id !== pid && S.screen === 'game') { soundSoft(); if (navigator.vibrate) navigator.vibrate(30); } } });
+
+    var html = '', cls = '', r = L.result, others = claims.filter(function (c) { return c.id !== pid; });
+    var vote = L.vote, inVote = vote && vote.ids.indexOf(pid) >= 0;
+    if (r && r.kind === 'false') {
+      var mine = r.ids.indexOf(pid) >= 0;
+      var who = r.ids.map(function (id, i) { return r.names[i] || playerName(id) || '?'; }).filter(function (n, i) { return r.ids[i] !== pid; });
+      cls = 'soft';
+      html = '<div class="tx"><b>' + esc(t().falseT) + '</b><span>' + esc(mine ? t().falseMine : t().falseS(andList(who))) + '</span></div>';
+    } else if (vote && !inVote) {
+      html = '<div class="faces">' + vote.ids.map(function (id, i) { return avHtml(vote.chs[i], vote.names[i], 44); }).join('') + '</div><div class="tx"><b>' + esc(t().voting(andList(vote.names))) + '</b></div>';
+    } else if (others.length && !inVote) {
+      var names = others.map(function (c) { return c.name || '?'; });
+      html = '<div class="faces">' + others.slice(0, 3).map(function (c) { return avHtml(c.ch, c.name, 48); }).join('') + '</div>' +
+        '<div class="tx"><b>' + esc(others.length > 1 ? t().sayMany(andList(names)) : t().says(names[0])) + '</b><span>' + esc(others.length > 1 ? t().checkingMany(S.host) : t().checking(S.host)) + '</span></div>';
+    }
+    var toast = $('toast');
+    var showToast = !!html && S.screen === 'game' && S.status !== 'winner' && S.status !== 'tie';
+    toast.classList.toggle('hidden', !showToast);
+    toast.className = 'toast' + (cls ? ' ' + cls : '') + (showToast ? '' : ' hidden');
+    if (html !== toastKey) { toast.innerHTML = html; toastKey = html; }
+
+    // The tied players vote: tie breaker or split the pot.
+    var vs = $('voteSheet');
+    vs.classList.toggle('hidden', !(inVote && S.screen === 'game' && S.status !== 'winner' && S.status !== 'tie'));
+    if (inVote) {
+      var me = vote.ids.indexOf(pid), mineVote = vote.votes[pid];
+      var otherNames = vote.names.filter(function (n, i) { return i !== me; });
+      $('voteAv').innerHTML = avHtml(vote.chs[me], vote.names[me], 56, 'ring');
+      $('voteTitle').textContent = t().voteTitle(vote.names[me] || S.myName);
+      $('voteSub').textContent = t().voteSub(andList(otherNames));
+      $('voteTieS').textContent = t().voteTieS(vote.pot);
+      $('voteSplitS').textContent = t().voteSplitS(vote.pot);
+      $('voteTie').classList.toggle('on', mineVote === 'tie');
+      $('voteSplit').classList.toggle('on', mineVote === 'split');
+      var waiting = vote.ids.filter(function (id) { return !vote.votes[id]; }).map(function (id) { return vote.names[vote.ids.indexOf(id)]; });
+      $('voteNote').textContent = !mineVote ? t().voteTap : waiting.length ? t().voted(mineVote, andList(waiting)) : t().allVoted(S.host);
+      $('voteNote').classList.toggle('done', !!mineVote);
+    }
+  }
+  function sendVote(choice) {
+    if (!channel || !S.live || !S.live.vote) return;
+    channel.send({ type: 'broadcast', event: 'vote', payload: { id: pid, choice: choice } });
+    S.live.vote.votes = S.live.vote.votes || {}; S.live.vote.votes[pid] = choice; // show it right away
+    if (navigator.vibrate) navigator.vibrate(20);
+    renderLive();
+  }
+  $('voteTie').addEventListener('click', function () { sendVote('tie'); });
+  $('voteSplit').addEventListener('click', function () { sendVote('split'); });
+
+  // ---------------------------------------------------------------- "Hear the cards" (the phone's own voice)
+  function speakCard(card) {
+    if (!S.listen || !card || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var es = S.lang !== 'en';
+      var u = new SpeechSynthesisUtterance(es ? (card.es || card.en) : (card.en || card.es));
+      u.lang = es ? 'es-MX' : 'en-US'; u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  $('listen').checked = S.listen;
+  $('listen').addEventListener('change', function () {
+    S.listen = this.checked; localStorage.setItem('ld_listen', S.listen ? '1' : '0');
+    // Phones only allow speech after a tap: say the current card now (this tap unlocks it).
+    if (S.listen) speakCard(cardById(S.current)); else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
 
   // ---------------------------------------------------------------- room
   function connect(code) {
@@ -317,6 +557,13 @@
     ch.on('broadcast', { event: 'state' }, function (m) { if (channel === ch) onState(m.payload || {}); });
     ch.on('broadcast', { event: 'seats' }, function (m) { if (channel === ch) onSeats(m.payload || {}); });
     ch.on('broadcast', { event: 'end' }, function () { if (channel === ch) { disconnect(); show('ended'); } });
+    ch.on('broadcast', { event: 'kick' }, function (m) {
+      if (channel !== ch || !m.payload || m.payload.id !== pid) return;
+      try { ch.untrack(); } catch (e) {}
+      S.joined = false; S.kickedMsg = t().kicked(S.host);
+      $('nameInput').value = '';
+      show('join');
+    });
     ch.on('presence', { event: 'sync' }, function () {
       if (channel !== ch) return;
       var st = ch.presenceState() || {};
@@ -342,7 +589,7 @@
 
   function track() {
     if (!channel) return;
-    channel.track({ name: (localStorage.getItem('ld_name') || '').slice(0, 24) }).catch(function () {});
+    channel.track({ name: S.myName.slice(0, 20), ch: S.myCh || null }).catch(function () {});
   }
 
   function onHello(m) {
@@ -381,6 +628,7 @@
     if (m.total) S.total = m.total;
     S.winners = m.winners || [];
     S.tie = m.tie || null;
+    if ('live' in m) S.live = m.live || null;
     if (!S.deck && channel) channel.send({ type: 'broadcast', event: 'sync', payload: {} });
     render();
   }
@@ -401,25 +649,39 @@
   $('tryOther').addEventListener('click', function () { disconnect(); show('code'); });
   $('nameForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    localStorage.setItem('ld_name', $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 24));
+    audio(); // a tap: lets this page play its sounds later
+    var name = $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    var err = !name ? t().needName : !S.myCh ? t().needCh : nameTaken(name) ? t().nameTaken(name) : '';
+    $('joinErr').textContent = err;
+    $('nameInput').classList.toggle('bad', !name || (!!name && nameTaken(name)));
+    if (err) { if (!name || nameTaken(name)) $('nameInput').focus(); return; }
+    S.myName = name; S.kickedMsg = '';
+    localStorage.setItem('ld_name', name); localStorage.setItem('ld_ch', S.myCh);
     S.joined = true;
     track();
     // The host answers with who has a spot; until then show the game (the full screen replaces it if needed).
     show('game');
   });
+  $('editMe').addEventListener('click', function () { $('nameInput').value = S.myName; S.pickTabAuto = true; show('join'); });
   $('tabCalled').addEventListener('click', function () { S.tab = 'called'; render(); });
   $('tabRest').addEventListener('click', function () { S.tab = 'rest'; render(); });
   $('search').addEventListener('input', function () { S.query = this.value; render(); });
   $('loteriaBtn').addEventListener('click', function () {
-    if (!channel || Date.now() - S.claimedAt < 15000) return;
-    S.claimedAt = Date.now();
-    channel.send({ type: 'broadcast', event: 'claim', payload: { id: pid, name: localStorage.getItem('ld_name') || '' } });
+    if (!channel || Date.now() - S.claimedAt < 20000) return;
+    S.claimedAt = S.myClaimAt = Date.now();
+    channel.send({ type: 'broadcast', event: 'claim', payload: { id: pid, name: S.myName, ch: S.myCh || null } });
+    soundSent();
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     $('claimSheet').classList.remove('hidden');
     render();
-    setTimeout(render, 15100);
+    setTimeout(render, 20100);
   });
   $('claimOk').addEventListener('click', function () { $('claimSheet').classList.add('hidden'); });
+  $('claimCancel').addEventListener('click', function () {
+    if (channel) channel.send({ type: 'broadcast', event: 'unclaim', payload: { id: pid } });
+    S.myClaimAt = 0;
+    $('claimSheet').classList.add('hidden');
+  });
   $('leaveBtn').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
   $('leaveNo').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); });
   $('leaveYes').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); disconnect(); S.joined = false; show('code'); });
@@ -450,7 +712,7 @@
   setInterval(function () { if (S.screen === 'game') render(); }, 10000);
 
   // ---------------------------------------------------------------- start
-  $('nameInput').value = localStorage.getItem('ld_name') || '';
+  $('nameInput').value = S.myName;
   var fromLink = new URLSearchParams(location.search).get('c');
   if (fromLink) startWith(fromLink); else show('code');
 })();

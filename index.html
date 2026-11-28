@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=5">
+  <link rel="stylesheet" href="player.css?v=6">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -47,10 +47,16 @@
       <img class="rooster" src="img/rooster.png" alt="">
       <h1 id="joinHost"></h1>
       <div class="chips"><span class="live"><i></i><span id="joinCount"></span></span></div>
-      <form id="nameForm" autocomplete="off">
-        <input id="nameInput" class="field" maxlength="24" autocomplete="given-name">
-        <p class="hint" data-t="nameHint"></p>
-        <button class="btn gold" type="submit" data-t="joinBtn"></button>
+      <form id="nameForm" autocomplete="off" novalidate>
+        <p class="flabel" data-t="nameLabel"></p>
+        <input id="nameInput" class="field" maxlength="20" autocomplete="given-name" enterkeyhint="done">
+        <p class="hint" id="nameHint"></p>
+        <p class="flabel" data-t="pickLabel"></p>
+        <div class="pick" id="pick"></div>
+        <div class="ctabs" id="ctabs" role="tablist"></div>
+        <div class="cgrid" id="cgrid"></div>
+        <p class="err" id="joinErr"></p>
+        <button class="btn gold" type="submit" id="joinBtn" data-t="joinBtn"></button>
       </form>
       <p class="note" data-t="paper"></p>
       <div class="stores small" data-stores></div>
@@ -71,10 +77,18 @@
 
       <div class="scroll">
         <div class="waiting hidden" id="waiting">
-          <img src="img/rooster.png" alt="">
+          <div class="me" id="meAv"></div>
+          <h2 id="meTitle"></h2>
           <p class="deck" id="waitDeck"></p>
           <p class="muted" data-t="waitingFirst"></p>
+          <div class="roster"><div class="rt"><b data-t="playersT"></b><span id="rosterCount"></span></div><div class="chips" id="rosterChips"></div></div>
+          <button class="btn outline" type="button" id="editMe" data-t="editMe"></button>
         </div>
+
+        <label class="listen" id="listenRow">
+          <span class="sw"><input type="checkbox" id="listen"><i></i></span>
+          <span><b data-t="listenT"></b> <span data-t="listenS"></span></span>
+        </label>
 
         <div class="cur" id="cur">
           <div class="c"><span class="tag" data-t="latest"></span><img id="curImg" alt=""><span class="ph" id="curPh"></span></div>
@@ -112,10 +126,23 @@
       <!-- Overlays -->
       <div class="sheet-wrap hidden" id="claimSheet">
         <div class="sheet">
-          <img src="img/rooster.png" alt="" class="sheet-rooster">
-          <h2 id="claimTitle"></h2>
-          <p class="muted" data-t="showTabla"></p>
-          <button class="btn outline" type="button" id="claimOk" data-t="keepWatching"></button>
+          <div class="sheet-av" id="claimAv"></div>
+          <h2 data-t="sentT"></h2>
+          <p class="muted" id="claimText"></p>
+          <div class="fx"><span data-t="fxSound"></span><span data-t="fxVib"></span></div>
+          <div class="two">
+            <button class="btn outline" type="button" id="claimCancel" data-t="cancelClaim"></button>
+            <button class="btn gold" type="button" id="claimOk" data-t="keepWatching"></button>
+          </div>
+        </div>
+      </div>
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+      <div class="sheet-wrap hidden" id="voteSheet">
+        <div class="sheet left">
+          <div class="vhead"><div id="voteAv"></div><div><h2 id="voteTitle"></h2><p class="muted" id="voteSub"></p></div></div>
+          <button class="opt" type="button" id="voteTie"><span class="oi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="10" height="15" rx="2"/><path d="M15 6.5l4.5 1.2a1.6 1.6 0 011.1 2l-3 11"/></svg></span><span class="ot"><b data-t="voteTieT"></b><span id="voteTieS"></span></span></button>
+          <button class="opt" type="button" id="voteSplit"><span class="oi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg></span><span class="ot"><b data-t="voteSplitT"></b><span id="voteSplitS"></span></span></button>
+          <p class="voted" id="voteNote"></p>
         </div>
       </div>
       <div class="sheet-wrap hidden" id="leaveSheet">
@@ -130,7 +157,8 @@
       </div>
       <div class="big-overlay hidden" id="winner">
         <div class="confetti" id="confetti" aria-hidden="true"></div>
-        <img src="img/rooster.png" alt="" class="hop">
+        <div class="faces" id="winnerFaces"></div>
+        <img src="img/rooster.png" alt="" class="hop" id="winnerRooster">
         <h1 class="lot">¡Lotería!</h1>
         <p class="winner-names" id="winnerNames"></p>
       </div>
@@ -138,6 +166,7 @@
         <h1 data-t="tieTitle"></h1>
         <p class="muted" data-t="tieSub"></p>
         <p class="tie-status" id="tieStatus"></p>
+        <div class="tie-turn hidden" id="tieTurn"></div>
         <div class="tie-grid" id="tieGrid"></div>
       </div>
     </section>
@@ -171,6 +200,7 @@
   </div>
 
   <script src="vendor/supabase.js"></script>
-  <script src="player.js?v=5"></script>
+  <script src="characters.js?v=6"></script>
+  <script src="player.js?v=6"></script>
 </body>
 </html>
