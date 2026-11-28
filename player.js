@@ -222,6 +222,8 @@
     if (!CH.cats.length) $('pick').parentNode && ($('ctabs').style.display = 'none');
     $('search').placeholder = t().search;
     $('joiningText').textContent = t().looking;
+    // A message already on screen follows the language too.
+    var ek = $('codeErr').getAttribute('data-k'); if (ek && typeof t()[ek] === 'string') $('codeErr').textContent = t()[ek];
   }
 
   /** App Store and Google Play buttons (this phone's store first). Google Play says "coming soon" until the Android app is out. */
@@ -429,7 +431,7 @@
   });
 
 
-  // ---------------------------------------------------------------- sounds (made in the browser: no files)
+  // ---------------------------------------------------------------- sounds (made in the browser, plus the claim sound)
   var actx = null;
   function audio() {
     // iPhone: play like a media app (the silent switch doesn't mute the caller), as the app does.
@@ -447,7 +449,21 @@
       o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + n[2] + 0.05);
     });
   }
-  function soundSent() { tones([[784, 0, 0.18, 0.25], [988, 0.12, 0.2, 0.25], [1319, 0.24, 0.45, 0.22]]); }
+  // The game's own "¡Buenas! Bingo!" for your claim (loaded once the page can play sound); tones until then.
+  var claimBuf = null, claimLoading = false;
+  function loadClaimSound() {
+    var ctx = audio(); if (!ctx || claimBuf || claimLoading || !window.fetch) return;
+    claimLoading = true;
+    fetch('sounds/buenas.m4a?v=1').then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+      ctx.decodeAudioData(ab, function (buf) { claimBuf = buf; }, function () { claimLoading = false; });
+    }).catch(function () { claimLoading = false; });
+  }
+  function soundSent() {
+    var ctx = audio();
+    if (ctx && claimBuf) { var src = ctx.createBufferSource(); src.buffer = claimBuf; src.connect(ctx.destination); src.start(0); return; }
+    tones([[784, 0, 0.18, 0.25], [988, 0.12, 0.2, 0.25], [1319, 0.24, 0.45, 0.22]]);
+    loadClaimSound();
+  }
   function soundSoft() { tones([[880, 0, 0.3, 0.12], [1175, 0.1, 0.4, 0.1]]); }
   function soundTurn() { tones([[660, 0, 0.15, 0.2], [880, 0.12, 0.3, 0.2]]); }
 
@@ -785,8 +801,12 @@
   // ---------------------------------------------------------------- actions
   function startWith(raw) {
     var code = String(raw || '').toUpperCase().replace(ALPHABET, '');
-    if (code.length !== 6) { $('codeErr').textContent = t().badCode; return; }
-    $('codeErr').textContent = '';
+    if (code.length !== 6) {
+      // A wrong code (even from a link): show the code screen with its text, and say why.
+      show('code');
+      $('codeErr').textContent = t().badCode; $('codeErr').setAttribute('data-k', 'badCode'); return;
+    }
+    $('codeErr').textContent = ''; $('codeErr').removeAttribute('data-k');
     connect(code);
   }
 
@@ -799,6 +819,7 @@
   $('nameForm').addEventListener('submit', function (e) {
     e.preventDefault();
     audio(); // a tap: lets this page play its sounds later
+    loadClaimSound();
     var name = $('nameInput').value.replace(/\s+/g, ' ').trim().slice(0, 20);
     var err = !name ? t().needName : !S.myCh ? t().needCh : nameTaken(name) ? t().nameTaken(name) : '';
     $('joinErr').textContent = err;
@@ -847,7 +868,8 @@
 
   var langBtns = document.querySelectorAll('[data-lang]');
   for (var i = 0; i < langBtns.length; i++) langBtns[i].addEventListener('click', function () {
-    S.lang = S.lang === 'en' ? 'es' : 'en'; S.langChosen = true; localStorage.setItem('ld_lang', S.lang); render();
+    S.lang = S.lang === 'en' ? 'es' : 'en'; S.langChosen = true; localStorage.setItem('ld_lang', S.lang);
+    $('joinErr').textContent = ''; render();
   });
 
   // Keep the screen on while following the game (supported on recent iPhone and Android browsers).
