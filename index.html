@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=9">
+  <link rel="stylesheet" href="player.css?v=10">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -28,16 +28,18 @@
       </form>
       <p class="note" data-t="noApp"></p>
       <div class="stores small" data-stores></div>
+      <a class="btn outline back-app" href="loteriaduo://live-back?r=left" data-t="backApp"></a>
       <button class="lang" type="button" data-lang></button>
     </section>
 
     <!-- Looking for the game / not found -->
     <section class="joining">
       <img class="logo" src="img/logo.png" alt="">
-      <div class="spinner" aria-hidden="true"></div>
+      <div class="spinner" id="spinner" aria-hidden="true"></div>
       <p class="muted" id="joiningText"></p>
       <div id="notFound" class="hidden">
         <p class="err" data-t="notFound"></p>
+        <a class="btn gold back-app" href="loteriaduo://live-back?r=notfound" data-t="backApp"></a>
         <button class="btn outline" type="button" id="tryOther" data-t="otherCode"></button>
       </div>
     </section>
@@ -173,7 +175,7 @@
           <p class="muted" data-t="leaveS"></p>
           <div class="two">
             <button class="btn outline" type="button" id="leaveNo" data-t="stay"></button>
-            <button class="btn coral" type="button" id="leaveYes" data-t="leave"></button>
+            <button class="btn coral" type="button" id="leaveYes"></button>
           </div>
         </div>
       </div>
@@ -217,12 +219,13 @@
         <span><b data-t="ownGame"></b><span data-t="ownGameSub"></span></span>
       </a>
       <div class="stores" data-stores></div>
+      <a class="btn gold back-app" href="loteriaduo://live-back?r=left" data-t="backApp"></a>
       <button class="btn outline" type="button" id="joinOther" data-t="otherGame"></button>
     </section>
   </div>
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=9"></script>
+  <script src="player.js?v=10"></script>
 </body>
 </html>

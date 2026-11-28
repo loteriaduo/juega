@@ -31,13 +31,13 @@
 
   var T = {
     es: {
-      joinTitle: 'Únete a un juego', joinSub: 'Escribe el código que ves en la TV o que te dio el anfitrión.',
+      joinTitle: 'Únete a un juego', joinSub: 'Escribe el código del juego. Lo ves en la pantalla del anfitrión o en el mensaje que te mandó.',
       find: 'Buscar juego', noApp: 'No necesitas la app ni cuenta.', badCode: 'El código tiene 6 letras y números.',
       looking: 'Buscando el juego…', notFound: 'No encontramos ese juego. Revisa el código o pídele uno nuevo al anfitrión.',
       otherCode: 'Escribir otro código', host: function (h) { return h ? 'Lotería de ' + h : 'Lotería Duo'; },
       live: function (n) { return n === 1 ? '1 en vivo' : n + ' en vivo'; },
       livePlayers: function (n) { return n === 1 ? '1 jugador en vivo' : n + ' jugadores en vivo'; },
-      namePh: 'Tu nombre', nameHint: 'Así te verán en la TV y los demás jugadores.', joinBtn: 'Unirme al juego',
+      namePh: 'Tu nombre', nameHint: 'Así te verán los demás jugadores.', joinBtn: 'Unirme al juego',
       paper: 'Tu tabla y tus frijolitos siguen siendo de papel.', waitingFirst: 'Esperando la primera carta…',
       nameLabel: '¿Cómo te llamas?', pickLabel: 'Elige tu personaje', needName: 'Escribe tu nombre para unirte.', needCh: 'Elige un personaje para unirte.',
       nameTaken: function (n) { return 'Ya hay alguien llamado ' + n + ' en el juego. Agrega tu inicial, por ejemplo "' + n + ' G."'; },
@@ -65,6 +65,7 @@
       yourTurn: function (n) { return '¡Tu turno, ' + n + '! Elige una carta.'; }, turnOf: function (n) { return n + ' está eligiendo desde su teléfono'; },
       tapFlip: 'Toca para voltear', secs: function (n) { return n + ' s'; },
       kicked: function (h) { return (h || 'El anfitrión') + ' te quitó del juego. Puedes volver a entrar con otro nombre.'; },
+      backApp: 'Volver a Lotería Duo', leaveToApp: 'Salir y volver a la app',
       youWon: '¡Ganaste!',
       latest: 'Última', of: function (n) { return 'de ' + n; }, paused: 'En pausa',
       search: '¿Ya salió? Busca una carta', yes: function (n) { return 'Sí salió · fue la ' + n + 'ª'; }, notYet: 'Todavía no sale',
@@ -86,13 +87,13 @@
       ownGame: 'Juega tu propia Lotería', ownGameSub: 'Cantador con voz, 54 cartas, desempate y TV. Gratis en tu teléfono.',
     },
     en: {
-      joinTitle: 'Join a game', joinSub: 'Enter the code on the TV or the one the host gave you.',
+      joinTitle: 'Join a game', joinSub: "Enter the game code. It's on the host's screen or in the message they sent you.",
       find: 'Find game', noApp: "You don't need the app or an account.", badCode: 'The code has 6 letters and numbers.',
       looking: 'Looking for the game…', notFound: "We couldn't find that game. Check the code or ask the host for a new one.",
       otherCode: 'Enter another code', host: function (h) { return h ? h + "'s Lotería" : 'Lotería Duo'; },
       live: function (n) { return n + ' live'; },
       livePlayers: function (n) { return n === 1 ? '1 live player' : n + ' live players'; },
-      namePh: 'Your name', nameHint: 'This is how the TV and the other players will see you.', joinBtn: 'Join the game',
+      namePh: 'Your name', nameHint: 'This is how the other players will see you.', joinBtn: 'Join the game',
       paper: 'Your tabla and beans stay on paper.', waitingFirst: 'Waiting for the first card…',
       nameLabel: "What's your name?", pickLabel: 'Pick your character', needName: 'Type your name to join.', needCh: 'Pick a character to join.',
       nameTaken: function (n) { return 'Someone in the game is already called ' + n + '. Add your initial, like "' + n + ' G."'; },
@@ -120,6 +121,7 @@
       yourTurn: function (n) { return 'Your turn, ' + n + '! Pick a card.'; }, turnOf: function (n) { return n + ' is picking on their phone'; },
       tapFlip: 'Tap to flip', secs: function (n) { return n + 's'; },
       kicked: function (h) { return (h || 'The host') + ' removed you from the game. You can join again with another name.'; },
+      backApp: 'Back to Lotería Duo', leaveToApp: 'Leave and go back to the app',
       youWon: 'You won!',
       latest: 'Latest', of: function (n) { return 'of ' + n; }, paused: 'Paused',
       search: 'Was it called? Search a card', yes: function (n) { return 'Called · it was card ' + n + ' to come out'; }, notYet: 'Not called yet',
@@ -158,7 +160,10 @@
     // "Hear the cards": muted for now, which names to read, and how fast (kept for next time).
     lMuted: false, lLang: localStorage.getItem('ld_llang') || 'auto', lRate: localStorage.getItem('ld_lrate') === 'slow' ? 'slow' : 'normal',
     kickedMsg: '', myClaimAt: 0,
+    // Opened from the Lotería Duo app ("Unirse a un juego"): offer the way back, skip download prompts.
+    fromApp: new URLSearchParams(location.search).get('app') === '1' || sessionStorage.getItem('ld_fromapp') === '1',
   };
+  if (S.fromApp) { sessionStorage.setItem('ld_fromapp', '1'); document.documentElement.classList.add('from-app'); }
   var CH = window.LD_CHARS || { chars: {}, cats: [], order: [], tile: '#2F2468' };
   if (S.myCh && !CH.chars[S.myCh]) S.myCh = '';
   /** A character on its round tile (first letter of the name when there is no character). */
@@ -213,6 +218,7 @@
     var langs = document.querySelectorAll('[data-lang]');
     for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
     $('nameInput').placeholder = t().namePh;
+    $('leaveYes').textContent = S.fromApp ? t().leaveToApp : t().leave;
     if (!CH.cats.length) $('pick').parentNode && ($('ctabs').style.display = 'none');
     $('search').placeholder = t().search;
     $('joiningText').textContent = t().looking;
@@ -682,8 +688,9 @@
     disconnect();
     S.code = code; S.deck = null; S.host = ''; S.players = 0; S.sid = null; S.seq = -1; S.joined = false; S.lastMsg = 0;
     shownCard = null; sawLobby = false;
-    history.replaceState(null, '', '?c=' + code);
+    history.replaceState(null, '', '?c=' + code + (S.fromApp ? '&app=1' : ''));
     $('notFound').classList.add('hidden');
+    $('spinner').classList.remove('hidden'); $('joiningText').classList.remove('hidden');
     show('joining');
     var ch = sb.channel('live:' + code, { config: { broadcast: { self: false }, presence: { key: pid } } });
     channel = ch;
@@ -714,7 +721,12 @@
       }
     });
     clearTimeout(foundTimer);
-    foundTimer = setTimeout(function () { if (channel === ch && !S.deck) $('notFound').classList.remove('hidden'); }, 8000);
+    foundTimer = setTimeout(function () {
+      if (channel !== ch || S.deck) return;
+      // Not found: stop the spinner and say so.
+      $('notFound').classList.remove('hidden');
+      $('spinner').classList.add('hidden'); $('joiningText').classList.add('hidden');
+    }, 8000);
   }
 
   function disconnect() {
@@ -821,7 +833,11 @@
   });
   $('leaveBtn').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
   $('leaveNo').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); });
-  $('leaveYes').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); disconnect(); S.joined = false; show('code'); });
+  $('leaveYes').addEventListener('click', function () {
+    $('leaveSheet').classList.add('hidden'); disconnect(); S.joined = false;
+    if (S.fromApp) { location.href = 'loteriaduo://live-back?r=left'; return; }
+    show('code');
+  });
   $('joinOther').addEventListener('click', function () { show('code'); });
   $('fullRetry').addEventListener('click', function () { if (channel) { track(); channel.send({ type: 'broadcast', event: 'sync', payload: {} }); } });
   // Download links go to this phone's store (both buttons on a computer).
