@@ -59,7 +59,7 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .icon svg { width: 18px; height: 18px; }
 .title { flex: 1; min-width: 0; font: 800 17px 'OpenSans', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .offline { margin: 0 16px 6px; padding: 8px 12px; border-radius: 12px; background: rgba(254, 181, 0, 0.12); color: var(--gold); font-weight: 700; font-size: 14px; text-align: center; }
-.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(150px + var(--safe-b)); }
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(192px + var(--safe-b)); }
 
 .waiting { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 28px 0 18px; }
 .waiting img { width: 110px; }
@@ -168,6 +168,11 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .av.ring { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--gold); }
 .av.empty { background: transparent; border: 2px dashed rgba(169, 159, 199, 0.4); }
 .join { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.code, .join { position: relative; }
+/* Language switch: top corner of the first screens, where people look first */
+.lang.corner { position: absolute; top: calc(12px + var(--safe-t)); right: 16px; z-index: 2; color: var(--cream); background: var(--surface2); }
+/* Join button pinned to the bottom of the screen while the form scrolls */
+.joinbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; margin: 4px -24px calc(-24px - var(--safe-b)); padding: 14px 24px calc(14px + var(--safe-b)); background: linear-gradient(to bottom, rgba(15, 10, 31, 0), var(--bg) 22px); }
 .join .rooster { width: 72px; }
 .join h1 { font-size: 24px; }
 .flabel { font: 800 15px 'OpenSans', sans-serif; text-align: left; margin-top: 6px; }
@@ -321,8 +326,8 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .chip em { font-style: normal; color: var(--gold); font-weight: 800; margin-left: 2px; }
 #boardsSheet .bstep { margin-top: 6px; }
 
-.leavebtn { margin: 22px auto 8px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 320px; color: var(--coral); border-color: rgba(242, 104, 92, 0.45); }
-.leavebtn svg { width: 20px; height: 20px; }
+.leavebtn { margin: 6px auto 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; color: var(--muted); font: 700 14px 'Lato', sans-serif; }
+.leavebtn svg { width: 17px; height: 17px; }
 
 /* The host's decision for a tie */
 .big-overlay.decide { z-index: 18; animation: pop .4s ease-out; }
@@ -331,3 +336,9 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .decide .faces, .decide .muted { position: relative; z-index: 1; }
 .decide-ic { width: 64px; height: 64px; border-radius: 20px; background: rgba(254, 181, 0, 0.16); color: var(--gold); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
 .decide-ic svg { width: 36px; height: 36px; }
+
+/* New game notice and the winner screen's pot (2026-11) */
+.ngby { font: 700 16px 'Lato', sans-serif; color: var(--cream); }
+.winpot { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 14px; padding: 12px 20px; border-radius: 18px; background: rgba(254, 181, 0, 0.14); }
+.winpot b { font: 800 22px 'OpenSans', sans-serif; color: var(--gold); }
+.winpot span { font: 700 16px 'Lato', sans-serif; color: var(--cream); }

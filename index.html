@@ -11,13 +11,14 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=15">
+  <link rel="stylesheet" href="player.css?v=16">
 </head>
 <body>
   <div id="app" class="s-code">
 
     <!-- Enter a code (no code in the link) -->
     <section class="code">
+      <button class="lang small corner" type="button" data-lang></button>
       <img class="logo" src="img/logo.png" alt="">
       <h1 data-t="joinTitle"></h1>
       <p class="muted" data-t="joinSub"></p>
@@ -29,7 +30,6 @@
       <p class="note" data-t="noApp"></p>
       <div class="stores small" data-stores></div>
       <a class="btn outline back-app" href="loteriaduo://live-back?r=left" data-t="backApp"></a>
-      <button class="lang" type="button" data-lang></button>
     </section>
 
     <!-- Looking for the game / not found -->
@@ -46,6 +46,7 @@
 
     <!-- Found: name (optional) and join -->
     <section class="join">
+      <button class="lang small corner" type="button" data-lang></button>
       <img class="rooster" src="img/rooster.png" alt="">
       <h1 id="joinHost"></h1>
       <div class="chips"><span class="live"><i></i><span id="joinCount"></span></span></div>
@@ -65,12 +66,14 @@
         </div>
         <p class="bhint" data-t="typeHint"></p>
         <p class="paymine hidden" id="joinPay"></p>
-        <p class="err" id="joinErr"></p>
-        <button class="btn gold" type="submit" id="joinBtn" data-t="joinBtn"></button>
+        <!-- Always on screen: the form scrolls under it -->
+        <div class="joinbar">
+          <p class="err" id="joinErr"></p>
+          <button class="btn gold" type="submit" id="joinBtn" data-t="joinBtn"></button>
+        </div>
       </form>
       <p class="note" data-t="paper"></p>
       <div class="stores small" data-stores></div>
-      <button class="lang" type="button" data-lang></button>
     </section>
 
     <!-- Following the game -->
@@ -165,17 +168,17 @@
         </div>
         <div class="grid" id="grid"></div>
         <div class="empty hidden" id="gridEmpty"></div>
-        <!-- Done playing: tells the host and everyone, frees the spot -->
-        <button class="btn outline leavebtn" type="button" id="leaveGame">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M9 16l-4-4 4-4M5 12h11"/></svg>
-          <span data-t="leaveGame"></span>
-        </button>
       </div>
 
       <div class="bottom">
         <button class="btn coral" type="button" id="loteriaBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4"/><path d="M12 13v4M8.5 20h7"/></svg>
           <span id="loteriaText"></span>
+        </button>
+        <!-- Done playing: tells the host and everyone, frees the spot (a small link, so it isn't tapped by mistake) -->
+        <button class="leavebtn" type="button" id="leaveGame">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M9 16l-4-4 4-4M5 12h11"/></svg>
+          <span data-t="leaveGame"></span>
         </button>
       </div>
       <a class="web" data-store target="_blank" rel="noopener"><span data-t="webNote"></span> <b data-t="getApp"></b></a>
@@ -198,16 +201,18 @@
         <div class="sheet">
           <div class="sheet-av" id="ngAv"></div>
           <h2 data-t="newGame"></h2>
-          <p class="muted" data-t="newQ"></p>
+          <p class="ngby" id="ngBy"></p>
+          <p class="muted" id="ngQ" data-t="newQ"></p>
           <div class="bstep" id="ngBoards">
           <button type="button" class="sb" data-d="-1" data-tl="lessB">−</button>
           <label class="bnum"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-tl="boardsQ"><span class="bunit"></span></label>
           <button type="button" class="sb" data-d="1" data-tl="moreB">+</button>
         </div>
-          <p class="bhint" data-t="typeHint"></p>
+          <p class="bhint" id="ngHint" data-t="typeHint"></p>
           <p class="muted small" id="ngLast"></p>
           <p class="paymine hidden" id="ngPay"></p>
-          <button class="btn teal" type="button" id="ngOk" data-t="doneB"></button>
+          <button class="btn teal" type="button" id="ngOk"></button>
+          <button class="leavebtn" type="button" id="ngLeave"><span data-t="leaveGame"></span></button>
         </div>
       </div>
       <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
@@ -244,6 +249,7 @@
         <img src="img/rooster.png" alt="" class="hop" id="winnerRooster">
         <h1 class="lot">¡Lotería!</h1>
         <p class="winner-names" id="winnerNames"></p>
+        <p class="winpot hidden" id="winnerPot"></p>
       </div>
       <div class="big-overlay tie hidden" id="tie">
         <div class="confetti" id="tieConfetti" aria-hidden="true"></div>
@@ -293,6 +299,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=20"></script>
+  <script src="player.js?v=21"></script>
 </body>
 </html>

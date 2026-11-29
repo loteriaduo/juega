@@ -49,6 +49,10 @@
       lMute: 'Silenciar', lUnmute: 'Activar sonido', lRepeat: 'Repetir', lEs: 'Español', lEn: 'English', lBoth: 'Ambos',
       lNormal: 'Normal', lSlow: 'Lento', lHint: 'Para el volumen, usa los botones de tu teléfono.', lLangL: 'Idioma', lRateL: 'Velocidad',
       lCaller: function (n) { return n ? 'Escuchas a ' + n + ', el cantor de este juego.' : 'Escuchas al cantor de este juego.'; },
+      newBy: function (h) { return (h || 'El anfitrión') + ' empezó un juego nuevo.'; }, letsPlay: '¡A jugar!',
+      alsoCalled: function (w, n, h) { return w + (n > 1 ? ' también cantaron' : ' también cantó') + ' Lotería. ' + (h || 'El anfitrión') + ' revisa las tablas y decide: desempate o dividir el bote.'; },
+      voteWait: function (w, n) { return 'Esperando a que ' + w + (n > 1 ? ' decidan…' : ' decida…'); }, voteDone: function (h) { return 'Ya votaron. ' + (h || 'El anfitrión') + ' decide.'; },
+      winPot: function (v) { return 'Bote: ' + v; }, winEach: function (v) { return v + ' para cada uno'; }, winYou: function (v) { return 'Te tocan ' + v; },
       loteriaWait: '¡Lotería! · cuando salga la primera carta', playersT: 'Jugadores', editMe: 'Cambiar nombre o personaje', you: 'Tú',
       boardsQ: '¿Cuántas tablas juegas?', typeHint: 'Toca el número para escribirlo', lessB: 'Menos tablas', moreB: 'Más tablas',
       board: function (n) { return n === 1 ? 'tabla' : 'tablas'; }, payMine: function (per, mine) { return per + ' por tabla · pones ' + mine; },
@@ -59,7 +63,7 @@
       sentT: '¡Lotería enviada!', claimText: function (h) { return 'Avisamos a ' + (h || 'el anfitrión') + '. Ten tu tabla lista para que la revise.'; },
       fxSound: 'Sonido', fxVib: 'Vibra', cancelClaim: 'Falsa alarma', and: 'y',
       says: function (n) { return '¡' + n + ' dice Lotería!'; }, sayMany: function (n) { return '¡' + n + ' dicen Lotería!'; },
-      checking: function (h) { return (h || 'El anfitrión') + ' está revisando su tabla'; }, checkingMany: function (h) { return (h || 'El anfitrión') + ' está revisando sus tablas'; },
+      checking: function (h) { return (h || 'El anfitrión') + ' está revisando su tabla'; }, checkingMany: function (h) { return (h || 'El anfitrión') + ' revisa sus tablas y decide: desempate o dividir el bote'; },
       falseT: 'Falsa alarma', falseS: function (n) { return 'A ' + n + ' le faltó una carta. ¡El juego sigue!'; }, falseMine: 'No era Lotería esta vez. ¡El juego sigue!',
       voteTitle: function (n) { return '¡Tienes Lotería, ' + n + '!'; }, voteSub: function (o) { return o + ' también. ¿Qué prefieres?'; },
       voteTieT: 'Desempate', voteTieS: function (p) { return p ? 'Gana la carta más alta y se lleva ' + p.total : 'Gana la carta más alta'; },
@@ -116,6 +120,10 @@
       lMute: 'Mute', lUnmute: 'Unmute', lRepeat: 'Repeat', lEs: 'Español', lEn: 'English', lBoth: 'Both',
       lNormal: 'Normal', lSlow: 'Slow', lHint: "For volume, use your phone's volume buttons.", lLangL: 'Language', lRateL: 'Speed',
       lCaller: function (n) { return n ? "You're hearing " + n + ", this game's caller." : "You're hearing this game's caller."; },
+      newBy: function (h) { return (h || 'The host') + ' started a new game.'; }, letsPlay: "Let's play!",
+      alsoCalled: function (w, n, h) { return w + ' also called Lotería. ' + (h || 'The host') + ' is checking the tablas, then decides: tie breaker or split the pot.'; },
+      voteWait: function (w) { return 'Waiting for ' + w + ' to decide…'; }, voteDone: function (h) { return 'They voted. ' + (h || 'The host') + ' decides.'; },
+      winPot: function (v) { return 'Pot: ' + v; }, winEach: function (v) { return v + ' each'; }, winYou: function (v) { return 'You get ' + v; },
       loteriaWait: '¡Lotería! · once the first card is called', playersT: 'Players', editMe: 'Change name or character', you: 'You',
       boardsQ: 'How many boards are you playing?', typeHint: 'Tap the number to type it', lessB: 'Fewer boards', moreB: 'More boards',
       board: function (n) { return n === 1 ? 'board' : 'boards'; }, payMine: function (per, mine) { return per + ' per board · you put in ' + mine; },
@@ -126,7 +134,7 @@
       sentT: '¡Lotería! sent', claimText: function (h) { return 'We told ' + (h || 'the host') + '. Have your tabla ready to check.'; },
       fxSound: 'Sound', fxVib: 'Vibrate', cancelClaim: 'False alarm', and: 'and',
       says: function (n) { return n + ' says ¡Lotería!'; }, sayMany: function (n) { return n + ' say ¡Lotería!'; },
-      checking: function (h) { return (h || 'The host') + ' is checking their tabla'; }, checkingMany: function (h) { return (h || 'The host') + ' is checking their tablas'; },
+      checking: function (h) { return (h || 'The host') + ' is checking their tabla'; }, checkingMany: function (h) { return (h || 'The host') + ' is checking their tablas, then decides: tie breaker or split the pot'; },
       falseT: 'False alarm', falseS: function (n) { return n + ' was missing a card. The game goes on!'; }, falseMine: 'Not a Lotería this time. The game goes on!',
       voteTitle: function (n) { return 'You have Lotería, ' + n + '!'; }, voteSub: function (o) { return o + ' too. What would you like?'; },
       voteTieT: 'Tie Breaker', voteTieS: function (p) { return p ? 'Highest card takes it all: ' + p.total : 'Highest card wins'; },
@@ -167,10 +175,17 @@
   };
 
   // ---------------------------------------------------------------- state
+  // 'es' or 'en' from the phone's language list (the first one of the two it finds), else ''.
+  var PHONE_LANG = (function () {
+    var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
+    for (var i = 0; i < list.length; i++) { var l = String(list[i] || '').slice(0, 2).toLowerCase(); if (l === 'es' || l === 'en') return l; }
+    return '';
+  })();
   var MAX_BOARDS = 50; // most boards one person can play (same as the app)
   var S = {
-    lang: (localStorage.getItem('ld_lang') || (navigator.language || 'es')).slice(0, 2) === 'en' ? 'en' : 'es',
-    langChosen: !!localStorage.getItem('ld_lang'),
+    // The phone's own language first (a Spanish phone sees Spanish, even if the host's app is in English).
+    lang: localStorage.getItem('ld_lang') || PHONE_LANG || 'es',
+    langChosen: !!localStorage.getItem('ld_lang') || !!PHONE_LANG,
     code: '', screen: 'code', joined: false,
     host: '', deck: null, caller: '', players: 0,
     sid: null, seq: -1, status: 'ready', current: null, called: [], total: 0, winners: [], tie: null,
@@ -240,7 +255,7 @@
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) { var v = t()[nodes[i].getAttribute('data-t')]; if (typeof v === 'string') nodes[i].textContent = v; }
     var langs = document.querySelectorAll('[data-lang]');
-    for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
+    for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') && !langs[j].classList.contains('corner') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
     $('nameInput').placeholder = t().namePh;
     var tl = document.querySelectorAll('[data-tl]');
     for (var q = 0; q < tl.length; q++) { var lv = t()[tl[q].getAttribute('data-tl')]; if (typeof lv === 'string') tl[q].setAttribute('aria-label', lv); }
@@ -283,7 +298,8 @@
     var seats = ''; for (var i = 0; i < lim && i < 20; i++) seats += '<i>' + USER_SVG + '</i>';
     if ($('seats').getAttribute('data-n') !== String(lim)) { $('seats').innerHTML = seats; $('seats').setAttribute('data-n', String(lim)); }
     if (S.seats && typeof S.seats.players === 'number') { $('joinCount').textContent = t().livePlayers(S.seats.players); $('gameCount').textContent = t().live(S.seats.players); }
-    $('claimText').textContent = t().claimText(S.host);
+    var alsoC = ((S.live && S.live.claims) || []).filter(function (c) { return c.id !== pid; });
+    $('claimText').textContent = alsoC.length ? t().alsoCalled(andList(alsoC.map(function (c) { return c.name || '?'; })), alsoC.length, S.host) : t().claimText(S.host);
     $('claimAv').innerHTML = avHtml(S.myCh, S.myName, 96, 'ring');
     $('nameHint').textContent = S.kickedMsg || t().nameHint;
     $('nameHint').classList.toggle('warn', !!S.kickedMsg);
@@ -413,6 +429,11 @@
     $('winnerFaces').classList.toggle('hidden', !faces);
     $('winnerRooster').classList.toggle('hidden', !!faces);
     if (iWon) $('winnerNames').textContent = t().youWon + ' ' + named.join(' · ');
+    var wp = pot(), wTotal = wp && wp.total ? wp.total : '', wn = named.length || (S.winners || []).length || 1;
+    var wEach = wTotal && wn > 1 ? share(wTotal, wn) : '';
+    var wHtml = wTotal ? '<b>' + esc(t().winPot(wTotal)) + '</b>' + (wEach ? '<span>' + esc(iWon ? t().winYou(wEach) : t().winEach(wEach)) + '</span>' : (iWon ? '<span>' + esc(t().winYou(wTotal)) + '</span>' : '')) : '';
+    if ($('winnerPot').innerHTML !== wHtml) $('winnerPot').innerHTML = wHtml;
+    $('winnerPot').classList.toggle('hidden', !wHtml);
     if (!$('confetti').innerHTML) {
       var colors = ['#FEB500', '#14B8B8', '#EB4C1B', '#8B5CF6', '#F9EFE7', '#2E9E6B'], h = '';
       for (var i = 0; i < 50; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + colors[i % 6] + ';animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 5) + 's"></i>';
@@ -629,6 +650,13 @@
     var v = parseFloat(m[0]) * n;
     return String(per).replace(m[0], v % 1 === 0 ? String(v) : v.toFixed(2));
   }
+  /** "$45" ÷ 2 → "$22.50" (same money format as the host). */
+  function share(total, n) {
+    var m = String(total).match(/[0-9]+(?:\.[0-9]+)?/);
+    if (!m || n < 1) return total;
+    var v = parseFloat(m[0].replace(/,/g, '')) / n;
+    return String(total).replace(m[0], v % 1 === 0 ? String(v) : v.toFixed(2));
+  }
   /** Boards in play: what the host counts, with this phone's latest number right away. */
   function boardsTotal() {
     var p = pot(); if (!p) return 0;
@@ -670,9 +698,12 @@
   });
   $('ngOk').addEventListener('click', function () {
     S.askBoards = false;
-    setMyBoards(draft.ngBoards != null ? draft.ngBoards : S.myBoards, true);
+    if (pot()) setMyBoards(draft.ngBoards != null ? draft.ngBoards : S.myBoards, true);
+    else render();
     draft.ngBoards = null;
   });
+  // Not playing this one: the same "Leave the game?" question (the host and everyone are told).
+  $('ngLeave').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
   function payLine(el, n) {
     var p = pot();
     el.classList.toggle('hidden', !(p && p.perBoard));
@@ -703,14 +734,23 @@
       if (target && box.nextElementSibling !== target) target.parentNode.insertBefore(box, target);
     }
     // New game sheet
-    var ask = !!S.askBoards && S.joined && S.screen === 'game' && !locked && !!p;
+    var ask = !!S.askBoards && S.joined && S.screen === 'game' && !locked;
     $('boardsSheet').classList.toggle('hidden', !ask);
     if (ask) {
       if (draft.ngBoards == null) draft.ngBoards = S.myBoards;
       $('ngAv').innerHTML = avHtml(S.myCh, S.myName, 64, 'ring');
-      fillStep('ngBoards', draft.ngBoards, false);
-      $('ngLast').textContent = t().lastTime(S.myBoards);
-      payLine($('ngPay'), draft.ngBoards);
+      $('ngBy').textContent = t().newBy(S.host);
+      // Without a pot it's just the notice: no boards question.
+      $('ngQ').classList.toggle('hidden', !p);
+      $('ngBoards').classList.toggle('hidden', !p);
+      $('ngHint').classList.toggle('hidden', !p);
+      $('ngLast').classList.toggle('hidden', !p);
+      $('ngOk').textContent = p ? t().doneB : t().letsPlay;
+      if (p) {
+        fillStep('ngBoards', draft.ngBoards, false);
+        $('ngLast').textContent = t().lastTime(S.myBoards);
+        payLine($('ngPay'), draft.ngBoards);
+      } else $('ngPay').classList.add('hidden');
     }
     if (locked && S.askBoards) S.askBoards = false; // the game started: keep last game's number
   }
@@ -763,11 +803,16 @@
       var who = r.ids.map(function (id, i) { return r.names[i] || playerName(id) || '?'; }).filter(function (n, i) { return r.ids[i] !== pid; });
       cls = 'soft';
       html = '<div class="tx"><b>' + esc(t().falseT) + '</b><span>' + esc(mine ? t().falseMine : t().falseS(andList(who))) + '</span></div>';
+    } else if (S.newGameAt && now - S.newGameAt < 6000 && $('boardsSheet').classList.contains('hidden')) {
+      cls = 'soft';
+      html = '<div class="tx"><b>' + esc(t().newGame) + '</b><span>' + esc(t().newBy(S.host)) + '</span></div>';
+      setTimeout(renderLive, 6100 - (now - S.newGameAt));
     } else if (L.left && L.left.id !== pid && now - L.left.at < 8000) {
       cls = 'soft';
       html = '<div class="faces">' + avHtml(L.left.ch, L.left.name, 40) + '</div><div class="tx"><b>' + esc(t().leftS(L.left.name || '?')) + '</b></div>';
     } else if (vote && !inVote) {
-      html = '<div class="faces">' + vote.ids.map(function (id, i) { return avHtml(vote.chs[i], vote.names[i], 44); }).join('') + '</div><div class="tx"><b>' + esc(t().voting(andList(vote.names))) + '</b></div>';
+      var vWait = vote.ids.filter(function (id) { return !(vote.votes || {})[id]; }).map(function (id) { return vote.names[vote.ids.indexOf(id)] || '?'; });
+      html = '<div class="faces">' + vote.ids.map(function (id, i) { return avHtml(vote.chs[i], vote.names[i], 44); }).join('') + '</div><div class="tx"><b>' + esc(t().voting(andList(vote.names))) + '</b><span>' + esc(vWait.length ? t().voteWait(andList(vWait), vWait.length) : t().voteDone(S.host)) + '</span></div>';
     } else if (others.length && !inVote) {
       var names = others.map(function (c) { return c.name || '?'; });
       html = '<div class="faces">' + others.slice(0, 3).map(function (c) { return avHtml(c.ch, c.name, 48); }).join('') + '</div>' +
@@ -1023,7 +1068,7 @@
     S.lastMsg = Date.now();
     if (m.sid !== S.sid) {
       // A new game (not the first one this phone sees): ask how many boards this time.
-      if (S.sid && S.joined) S.askBoards = true;
+      if (S.sid && S.joined) { S.askBoards = true; S.newGameAt = Date.now(); soundSoft(); if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
       S.sid = m.sid; S.seq = -1;
     }
     if (typeof m.seq === 'number' && m.seq <= S.seq) return;
