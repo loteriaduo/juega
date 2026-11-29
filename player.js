@@ -78,7 +78,7 @@
       noneCalled: 'Todavía no sale ninguna carta.', allCalled: 'Ya salieron todas.',
       loteria: '¡Lotería!', told: 'Avisado', claimT: function (h) { return h ? '¡Le avisamos a ' + h + '!' : '¡Le avisamos al anfitrión!'; },
       showTabla: 'Muéstrale tu tabla para que la revise.', keepWatching: 'Seguir viendo',
-      leaveT: '¿Salir del juego?', leaveS: 'Puedes volver con el mismo código mientras el juego siga en vivo.', stay: 'Seguir viendo', leave: 'Salir',
+      leaveT: '¿Salir del juego?', leaveS: 'Le avisamos al anfitrión y a los demás. Puedes volver con el mismo código mientras el juego siga en vivo.', leaveGame: 'Salir del juego', leftS: function (n) { return n + ' salió del juego'; }, stay: 'Seguir viendo', leave: 'Salir',
       webNote: 'Estás en la versión web ·', getApp: 'Descarga la app',
       reconnecting: function (h) { return 'Reconectando con ' + (h || 'el anfitrión') + '…'; },
       ended: function (h) { return h ? 'El juego de ' + h + ' terminó' : 'El juego terminó'; }, thanks: '¡Gracias por jugar!', otherGame: 'Unirme a otro juego',
@@ -142,7 +142,7 @@
       noneCalled: 'No cards called yet.', allCalled: 'Every card has been called.',
       loteria: '¡Lotería!', told: 'Sent', claimT: function (h) { return h ? 'We told ' + h + '!' : 'We told the host!'; },
       showTabla: 'Show them your tabla so they can check it.', keepWatching: 'Keep watching',
-      leaveT: 'Leave the game?', leaveS: 'You can come back with the same code while the game is live.', stay: 'Keep watching', leave: 'Leave',
+      leaveT: 'Leave the game?', leaveS: "We'll let the host and everyone know. You can come back with the same code while the game is live.", leaveGame: 'Leave the game', leftS: function (n) { return n + ' left the game'; }, stay: 'Keep watching', leave: 'Leave',
       webNote: "You're on the web version ·", getApp: 'Get the app',
       reconnecting: function (h) { return 'Reconnecting to ' + (h || 'the host') + '…'; },
       ended: function (h) { return h ? h + "'s game has ended" : 'The game has ended'; }, thanks: 'Thanks for playing!', otherGame: 'Join another game',
@@ -443,7 +443,7 @@
     if (turn) tt.innerHTML = avHtml(turn.ch, turn.name, 40, myTurn ? 'ring' : '') + '<span class="bar"><i style="width:' + Math.min(100, left / 20 * 100) + '%"></i></span><b>' + esc(t().secs(left)) + '</b>';
     var h = '';
     picks.forEach(function (p, i) {
-      var c = p.id != null ? cardById(p.id) : null, src = c ? imgFor(c) : '';
+      var c = p.id != null ? cardById(p.id) : null, src = c ? imgFor(c, true) : ''; // full size: these cards are big
       var tap = myTurn && p.id == null && !p.who;
       h += '<div class="tt' + (p.top ? ' lead' : '') + (tap ? ' tap' : '') + '"' + (tap ? ' data-slot="' + i + '" role="button" tabindex="0"' : '') + '><div class="f">' +
         (c ? (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="ph" style="position:static;color:#fff">' + esc(numFor(c)) + '</span>') : '<img class="back" src="img/rooster.png" alt="">') +
@@ -726,6 +726,9 @@
       var who = r.ids.map(function (id, i) { return r.names[i] || playerName(id) || '?'; }).filter(function (n, i) { return r.ids[i] !== pid; });
       cls = 'soft';
       html = '<div class="tx"><b>' + esc(t().falseT) + '</b><span>' + esc(mine ? t().falseMine : t().falseS(andList(who))) + '</span></div>';
+    } else if (L.left && L.left.id !== pid && now - L.left.at < 8000) {
+      cls = 'soft';
+      html = '<div class="faces">' + avHtml(L.left.ch, L.left.name, 40) + '</div><div class="tx"><b>' + esc(t().leftS(L.left.name || '?')) + '</b></div>';
     } else if (vote && !inVote) {
       html = '<div class="faces">' + vote.ids.map(function (id, i) { return avHtml(vote.chs[i], vote.names[i], 44); }).join('') + '</div><div class="tx"><b>' + esc(t().voting(andList(vote.names))) + '</b></div>';
     } else if (others.length && !inVote) {
@@ -1056,11 +1059,22 @@
     $('claimSheet').classList.add('hidden');
   });
   $('leaveBtn').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
+  $('leaveGame').addEventListener('click', function () { $('leaveSheet').classList.remove('hidden'); });
   $('leaveNo').addEventListener('click', function () { $('leaveSheet').classList.add('hidden'); });
   $('leaveYes').addEventListener('click', function () {
-    $('leaveSheet').classList.add('hidden'); disconnect(); S.joined = false;
-    if (S.fromApp) { location.href = 'loteriaduo://live-back?r=left'; return; }
-    show('code');
+    $('leaveSheet').classList.add('hidden');
+    // Tell the host first (frees the spot right away; everyone sees who left), then go.
+    var go = function () {
+      disconnect(); S.joined = false;
+      if (S.fromApp) { location.href = 'loteriaduo://live-back?r=left'; return; }
+      show('code');
+    };
+    if (channel && S.joined) {
+      var sent = channel.send({ type: 'broadcast', event: 'leave', payload: { id: pid, name: S.myName, ch: S.myCh || null } });
+      var done = false, finish = function () { if (!done) { done = true; go(); } };
+      if (sent && sent.then) sent.then(finish, finish);
+      setTimeout(finish, 1200); // never stuck here
+    } else go();
   });
   $('joinOther').addEventListener('click', function () { show('code'); });
   $('fullRetry').addEventListener('click', function () { if (channel) { track(); channel.send({ type: 'broadcast', event: 'sync', payload: {} }); } });
