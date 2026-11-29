@@ -11,14 +11,14 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=16">
+  <link rel="stylesheet" href="player.css?v=17">
 </head>
 <body>
   <div id="app" class="s-code">
 
     <!-- Enter a code (no code in the link) -->
     <section class="code">
-      <button class="lang small corner" type="button" data-lang></button>
+      <button class="lang offer" type="button" data-lang></button>
       <img class="logo" src="img/logo.png" alt="">
       <h1 data-t="joinTitle"></h1>
       <p class="muted" data-t="joinSub"></p>
@@ -46,7 +46,7 @@
 
     <!-- Found: name (optional) and join -->
     <section class="join">
-      <button class="lang small corner" type="button" data-lang></button>
+      <button class="lang offer" type="button" data-lang></button>
       <img class="rooster" src="img/rooster.png" alt="">
       <h1 id="joinHost"></h1>
       <div class="chips"><span class="live"><i></i><span id="joinCount"></span></span></div>
@@ -108,6 +108,7 @@
             <div class="sub" id="curSub"></div>
             <div class="n"><b id="curCount"></b> <span id="curOf"></span> <em class="paused hidden" id="paused" data-t="paused"></em></div>
             <div class="track"><i id="curFill"></i></div>
+            <div class="nextin hidden" id="nextIn"><span class="ring"><b id="nextSecs"></b></span><span id="nextText"></span></div>
           </div>
         </div>
 
@@ -299,6 +300,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=21"></script>
+  <script src="player.js?v=22"></script>
 </body>
 </html>

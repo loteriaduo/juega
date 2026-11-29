@@ -170,7 +170,10 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .join { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .code, .join { position: relative; }
 /* Language switch: top corner of the first screens, where people look first */
-.lang.corner { position: absolute; top: calc(12px + var(--safe-t)); right: 16px; z-index: 2; color: var(--cream); background: var(--surface2); }
+/* "¿Prefieres español?" / "Prefer English?": at the top, written in the other language so the person who needs it can read it */
+.lang.offer { margin: 0 0 4px; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1.5px solid rgba(20, 184, 184, 0.55); background: rgba(20, 184, 184, 0.12); color: var(--cream); font: 700 15px 'Lato', sans-serif; }
+.lang.offer svg { width: 18px; height: 18px; color: var(--teal); flex: 0 0 auto; }
+.lang.offer b { color: var(--teal); }
 /* Join button pinned to the bottom of the screen while the form scrolls */
 .joinbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; margin: 4px -24px calc(-24px - var(--safe-b)); padding: 14px 24px calc(14px + var(--safe-b)); background: linear-gradient(to bottom, rgba(15, 10, 31, 0), var(--bg) 22px); }
 .join .rooster { width: 72px; }
@@ -342,3 +345,8 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 .winpot { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 14px; padding: 12px 20px; border-radius: 18px; background: rgba(254, 181, 0, 0.14); }
 .winpot b { font: 800 22px 'OpenSans', sans-serif; color: var(--gold); }
 .winpot span { font: 700 16px 'Lato', sans-serif; color: var(--cream); }
+
+/* Auto-play: seconds until the next card */
+.nextin { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font: 700 13px 'Lato', sans-serif; }
+.nextin .ring { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--teal); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.nextin .ring b { color: var(--cream); font: 800 14px 'OpenSans', sans-serif; }

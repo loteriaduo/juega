@@ -76,7 +76,7 @@
       kicked: function (h) { return (h || 'El anfitrión') + ' te quitó del juego. Puedes volver a entrar con otro nombre.'; },
       backApp: 'Volver a Lotería Duo', leaveToApp: 'Salir y volver a la app',
       youWon: '¡Ganaste!',
-      latest: 'Última', of: function (n) { return 'de ' + n; }, paused: 'En pausa',
+      latest: 'Última', of: function (n) { return 'de ' + n; }, paused: 'En pausa', nextIn: 'Siguiente carta',
       search: '¿Ya salió? Busca una carta', yes: function (n) { return 'Sí salió · fue la ' + n + 'ª'; }, notYet: 'Todavía no sale',
       noMatch: 'No hay una carta con ese nombre.', calledTab: function (n) { return 'Cantadas (' + n + ')'; }, restTab: function (n) { return 'Faltan (' + n + ')'; },
       noneCalled: 'Todavía no sale ninguna carta.', allCalled: 'Ya salieron todas.',
@@ -94,7 +94,7 @@
       tieYouWon: '¡Ganaste el desempate!', tieWinCard: function (name, num) { return 'Carta más alta: ' + name + ' (#' + num + ')'; },
       tieWinNext: function (h) { return (h ? h : 'El anfitrión') + ' sigue con el juego en un momento.'; },
       tieNext: function (n) { return n + ', elige una carta'; }, tieEach: 'Cada jugador elige una carta', tieAll: '¡Todos eligieron!',
-      tieWins: function (n) { return '¡Gana ' + n + '!'; }, langBtn: 'English',
+      tieWins: function (n) { return '¡Gana ' + n + '!'; }, langBtn: 'English', langOffer: ['Prefer English?', 'Tap here'],
       fullTitle: 'Este juego está lleno', retry: 'Intentar de nuevo',
       fullText: function (h, l) { return (h ? 'Lotería de ' + h : 'Este juego') + ' tiene ' + l + ' de ' + l + ' lugares. Le avisamos al anfitrión que quieres entrar.'; },
       getOn: 'Descárgala en', soonOn: 'Próximamente en',
@@ -147,7 +147,7 @@
       kicked: function (h) { return (h || 'The host') + ' removed you from the game. You can join again with another name.'; },
       backApp: 'Back to Lotería Duo', leaveToApp: 'Leave and go back to the app',
       youWon: 'You won!',
-      latest: 'Latest', of: function (n) { return 'of ' + n; }, paused: 'Paused',
+      latest: 'Latest', of: function (n) { return 'of ' + n; }, paused: 'Paused', nextIn: 'Next card',
       search: 'Was it called? Search a card', yes: function (n) { return 'Called · it was card ' + n + ' to come out'; }, notYet: 'Not called yet',
       noMatch: 'No card with that name.', calledTab: function (n) { return 'Called (' + n + ')'; }, restTab: function (n) { return 'Not called yet (' + n + ')'; },
       noneCalled: 'No cards called yet.', allCalled: 'Every card has been called.',
@@ -165,7 +165,7 @@
       tieYouWon: 'You won the tie breaker!', tieWinCard: function (name, num) { return 'Highest card: ' + name + ' (#' + num + ')'; },
       tieWinNext: function (h) { return (h ? h : 'The host') + ' will continue the game in a moment.'; },
       tieNext: function (n) { return n + ', pick a card'; }, tieEach: 'Each player picks a card', tieAll: 'Everyone picked!',
-      tieWins: function (n) { return n + ' wins!'; }, langBtn: 'Español',
+      tieWins: function (n) { return n + ' wins!'; }, langBtn: 'Español', langOffer: ['¿Prefieres español?', 'Toca aquí'],
       fullTitle: 'This game is full', retry: 'Try again',
       fullText: function (h, l) { return (h ? h + "'s game" : 'This game') + ' has ' + l + ' of ' + l + ' spots taken. We told the host you want to join.'; },
       getOn: 'Download on the', soonOn: 'Coming soon to',
@@ -181,6 +181,7 @@
     for (var i = 0; i < list.length; i++) { var l = String(list[i] || '').slice(0, 2).toLowerCase(); if (l === 'es' || l === 'en') return l; }
     return '';
   })();
+  var GLOBE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
   var MAX_BOARDS = 50; // most boards one person can play (same as the app)
   var S = {
     // The phone's own language first (a Spanish phone sees Spanish, even if the host's app is in English).
@@ -255,7 +256,10 @@
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) { var v = t()[nodes[i].getAttribute('data-t')]; if (typeof v === 'string') nodes[i].textContent = v; }
     var langs = document.querySelectorAll('[data-lang]');
-    for (var j = 0; j < langs.length; j++) langs[j].textContent = langs[j].classList.contains('small') && !langs[j].classList.contains('corner') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
+    for (var j = 0; j < langs.length; j++) {
+      if (langs[j].classList.contains('offer')) { var o = t().langOffer; if (langs[j].getAttribute('data-k') !== S.lang) { langs[j].innerHTML = GLOBE_SVG + '<span>' + esc(o[0]) + ' <b>' + esc(o[1]) + '</b></span>'; langs[j].setAttribute('data-k', S.lang); } }
+      else langs[j].textContent = langs[j].classList.contains('small') ? (S.lang === 'en' ? 'ES' : 'EN') : t().langBtn;
+    }
     $('nameInput').placeholder = t().namePh;
     var tl = document.querySelectorAll('[data-tl]');
     for (var q = 0; q < tl.length; q++) { var lv = t()[tl[q].getAttribute('data-tl')]; if (typeof lv === 'string') tl[q].setAttribute('aria-label', lv); }
@@ -342,6 +346,7 @@
     $('curOf').textContent = t().of(total);
     $('curFill').style.width = (total ? Math.min(100, n / total * 100) : 0) + '%';
     $('paused').classList.toggle('hidden', S.status !== 'paused');
+    renderNext();
 
     // Search: number or name (Spanish or English), like the app's History page.
     var ans = $('answer'), q = norm(S.query), found = null;
@@ -410,6 +415,19 @@
 
     renderWinner();
     renderTie();
+  }
+
+  // Auto-play countdown sent by the host: counted on this phone's clock from when it arrived.
+  var nextTimer = null;
+  function renderNext() {
+    var left = S.nextAt ? Math.ceil((S.nextAt - Date.now()) / 1000) : 0;
+    var on = left > 0 && S.status === 'playing' && S.current != null;
+    $('nextIn').classList.toggle('hidden', !on);
+    clearTimeout(nextTimer);
+    if (!on) return;
+    $('nextSecs').textContent = String(left);
+    $('nextText').textContent = t().nextIn;
+    nextTimer = setTimeout(renderNext, Math.max(50, (S.nextAt - Date.now()) % 1000 || 1000));
   }
 
   function renderWinner() {
@@ -1079,6 +1097,9 @@
     if (m.total) S.total = m.total;
     S.winners = m.winners || [];
     S.tie = m.tie || null;
+    if (m.next && (!S.next || S.next.n !== m.next.n)) S.nextAt = Date.now() + m.next.ms;
+    if (!m.next) S.nextAt = 0;
+    S.next = m.next || null;
     if ('live' in m) S.live = m.live || null;
     if (!S.deck && channel) channel.send({ type: 'broadcast', event: 'sync', payload: {} });
     render();
