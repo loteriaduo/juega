@@ -78,6 +78,9 @@
       noneCalled: 'Todavía no sale ninguna carta.', allCalled: 'Ya salieron todas.',
       loteria: '¡Lotería!', told: 'Avisado', claimT: function (h) { return h ? '¡Le avisamos a ' + h + '!' : '¡Le avisamos al anfitrión!'; },
       showTabla: 'Muéstrale tu tabla para que la revise.', keepWatching: 'Seguir viendo',
+      decTie: '¡Desempate!', decSplit: '¡Dividen el bote!', decTieS: function (n) { return n + ' juegan desempate: gana la carta más alta'; },
+      decSplitS: function (n, each) { return each ? n + ' · ' + each + ' para cada uno' : n + ' comparten el premio'; }, decYouSplit: function (each) { return each ? '¡Ganaste! Te tocan ' + each + '.' : '¡Ganaste! Compartes el premio.'; },
+      decNext: 'En un momento…',
       leaveT: '¿Salir del juego?', leaveS: 'Le avisamos al anfitrión y a los demás. Puedes volver con el mismo código mientras el juego siga en vivo.', leaveGame: 'Salir del juego', leftS: function (n) { return n + ' salió del juego'; }, stay: 'Seguir viendo', leave: 'Salir',
       webNote: 'Estás en la versión web ·', getApp: 'Descarga la app',
       reconnecting: function (h) { return 'Reconectando con ' + (h || 'el anfitrión') + '…'; },
@@ -142,6 +145,9 @@
       noneCalled: 'No cards called yet.', allCalled: 'Every card has been called.',
       loteria: '¡Lotería!', told: 'Sent', claimT: function (h) { return h ? 'We told ' + h + '!' : 'We told the host!'; },
       showTabla: 'Show them your tabla so they can check it.', keepWatching: 'Keep watching',
+      decTie: 'Tie breaker!', decSplit: 'They split the pot!', decTieS: function (n) { return n + ' play a tie breaker: highest card wins'; },
+      decSplitS: function (n, each) { return each ? n + ' · ' + each + ' each' : n + ' share the prize'; }, decYouSplit: function (each) { return each ? 'You won! Your share: ' + each + '.' : 'You won! You share the prize.'; },
+      decNext: 'In a moment…',
       leaveT: 'Leave the game?', leaveS: "We'll let the host and everyone know. You can come back with the same code while the game is live.", leaveGame: 'Leave the game', leftS: function (n) { return n + ' left the game'; }, stay: 'Keep watching', leave: 'Leave',
       webNote: "You're on the web version ·", getApp: 'Get the app',
       reconnecting: function (h) { return 'Reconnecting to ' + (h || 'the host') + '…'; },
@@ -285,6 +291,7 @@
     renderBoards();
     if (S.screen === 'game') renderGame();
     renderLive();
+    renderDecide();
   }
 
   var shownCard = null, sawLobby = false;
@@ -708,6 +715,36 @@
     if (locked && S.askBoards) S.askBoards = false; // the game started: keep last game's number
   }
   var LOCK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+
+  // ---------------------------------------------------------------- the host's decision for a tie
+  var DECIDE_MS = 4500, decideKey = '', decideTimer = null;
+  var TIE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="8" height="12" rx="1.5" transform="rotate(-8 7 11)"/><rect x="13" y="5" width="8" height="12" rx="1.5" transform="rotate(8 17 11)"/><path d="M12 3v18"/></svg>';
+  var SPLIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>';
+  function renderDecide() {
+    var d = S.live && S.live.decision, el = $('decide');
+    var on = !!d && S.screen === 'game' && S.joined && Date.now() - d.at < DECIDE_MS;
+    el.classList.toggle('hidden', !on);
+    if (!on) { if (decideKey) { decideKey = ''; $('decideConfetti').innerHTML = ''; } return; }
+    var key = d.kind + d.at + S.lang;
+    clearTimeout(decideTimer);
+    decideTimer = setTimeout(render, Math.max(50, DECIDE_MS - (Date.now() - d.at)) + 30);
+    if (key === decideKey) return;
+    var first = !decideKey; decideKey = key;
+    var mine = d.ids.indexOf(pid) >= 0;
+    var names = d.names.map(function (n, i) { return d.ids[i] === pid ? t().you : (n || '?'); });
+    if (mine) { var me = names.splice(d.ids.indexOf(pid), 1); names = me.concat(names); }
+    $('decideFaces').innerHTML = d.ids.map(function (id, i) { return avHtml(d.chs[i], d.names[i], d.ids.length > 3 ? 56 : 76, id === pid ? 'ring' : ''); }).join('');
+    $('decideIc').innerHTML = d.kind === 'tie' ? TIE_SVG : SPLIT_SVG;
+    $('decideTitle').textContent = d.kind === 'tie' ? t().decTie : t().decSplit;
+    $('decideSub').textContent = d.kind === 'tie' ? t().decTieS(andList(names)) : (mine ? t().decYouSplit(d.each) : t().decSplitS(andList(names), d.each));
+    $('decideNext').textContent = t().decNext;
+    if (d.kind === 'split') {
+      var colors = ['#FEB500', '#14B8B8', '#EB4C1B', '#8B5CF6', '#F9EFE7', '#2E9E6B'], h = '';
+      for (var i = 0; i < 36; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + colors[i % 6] + ';animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (-Math.random() * 5) + 's"></i>';
+      $('decideConfetti').innerHTML = h;
+    } else $('decideConfetti').innerHTML = '';
+    if (first) { if (mine && d.kind === 'split') soundSent(); else soundSoft(); if (navigator.vibrate) navigator.vibrate(mine ? [80, 50, 80] : 40); }
+  }
 
   // ---------------------------------------------------------------- calls, false alarms and the vote
   var seenClaims = {}, toastKey = '';

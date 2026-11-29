@@ -323,3 +323,11 @@ form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top
 
 .leavebtn { margin: 22px auto 8px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 320px; color: var(--coral); border-color: rgba(242, 104, 92, 0.45); }
 .leavebtn svg { width: 20px; height: 20px; }
+
+/* The host's decision for a tie */
+.big-overlay.decide { z-index: 18; animation: pop .4s ease-out; }
+.decide h1 { font: 800 38px 'OpenSans', sans-serif; color: var(--gold); position: relative; z-index: 1; }
+.decide-sub { font: 700 18px 'Lato', sans-serif; max-width: 320px; position: relative; z-index: 1; }
+.decide .faces, .decide .muted { position: relative; z-index: 1; }
+.decide-ic { width: 64px; height: 64px; border-radius: 20px; background: rgba(254, 181, 0, 0.16); color: var(--gold); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.decide-ic svg { width: 36px; height: 36px; }

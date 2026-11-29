@@ -11,7 +11,7 @@
   <meta property="og:image" content="https://juega.loteriaduo.com/img/logo.png">
   <link rel="icon" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-  <link rel="stylesheet" href="player.css?v=14">
+  <link rel="stylesheet" href="player.css?v=15">
 </head>
 <body>
   <div id="app" class="s-code">
@@ -229,6 +229,15 @@
           </div>
         </div>
       </div>
+      <!-- The host's decision for a tie (tie breaker or split), shown to everyone for a moment -->
+      <div class="big-overlay decide hidden" id="decide" role="status">
+        <div class="confetti" id="decideConfetti" aria-hidden="true"></div>
+        <div class="faces" id="decideFaces"></div>
+        <div class="decide-ic" id="decideIc"></div>
+        <h1 id="decideTitle"></h1>
+        <p class="decide-sub" id="decideSub"></p>
+        <p class="muted small" id="decideNext"></p>
+      </div>
       <div class="big-overlay hidden" id="winner">
         <div class="confetti" id="confetti" aria-hidden="true"></div>
         <div class="faces" id="winnerFaces"></div>
@@ -284,6 +293,6 @@
 
   <script src="vendor/supabase.js"></script>
   <script src="characters.js?v=6"></script>
-  <script src="player.js?v=19"></script>
+  <script src="player.js?v=20"></script>
 </body>
 </html>
